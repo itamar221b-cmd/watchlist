@@ -217,7 +217,7 @@ textarea{width:100%;min-height:84px;border:1px solid var(--line);border-radius:1
  <section id="v-actors" hidden><div id="actors"></div></section>
  <section id="v-recs" hidden><div id="recs"></div></section>
  <section id="v-settings" hidden><div id="settings"></div></section>
- <p class="foot">נתוני הסרטים, הכרזות והתמונות מגיעים מ-TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB. נתוני הזמינות בשירותי צפייה: JustWatch. <span style="opacity:.6">גרסה 5 · שמות בעברית</span></p>
+ <p class="foot">נתוני הסרטים, הכרזות והתמונות מגיעים מ-TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB. נתוני הזמינות בשירותי צפייה: JustWatch. <span style="opacity:.6">גרסה 6 · שמות בעברית</span></p>
 </main>
 <div class="sheet" id="sheet" hidden><div class="panel" role="dialog" aria-modal="true" aria-label="פרטי הכותר"><button class="x" data-act="close" aria-label="סגור">×</button><div id="sh"></div></div></div>
 <div class="tvm" id="tvm" hidden><button class="x" data-act="tclose" aria-label="סגור טריילר">×</button><div class="tvb"><div id="tvf" style="width:100%;height:100%"></div></div></div>
@@ -419,21 +419,24 @@ function rList(v){
 /* ---------- recommendations ---------- */
 const sig=()=>hash(Object.values(S.items).map(i=>i.k+i.status+(i.rating||0)).sort().join()+Object.keys(S.favs).join()).toString(36);
 let recBusy=false;
-async function buildRecs(){
+const shuf=a=>{const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b};
+async function buildRecs(fresh,retry){
   if(recBusy||!KEY)return;recBusy=true;render();
   const W=Object.values(S.items).filter(i=>i.status==='watched');
-  let seeds=W.filter(i=>i.rating>=4).sort((a,b)=>b.rating-a.rating||(b.watchedAt||0)-(a.watchedAt||0)).slice(0,12);
+  const liked=W.filter(i=>i.rating>=4).sort((a,b)=>b.rating-a.rating||(b.watchedAt||0)-(a.watchedAt||0));
+  let seeds=fresh?shuf(liked).slice(0,12):liked.slice(0,12);
   if(seeds.length<4)seeds=seeds.concat(W.filter(i=>!i.rating).sort((a,b)=>(b.watchedAt||0)-(a.watchedAt||0)).slice(0,6-seeds.length));
   const bad=W.filter(i=>i.rating&&i.rating<=2).slice(0,6);
-  const sc={},skip=new Set(S.skip),T=taste();
-  const add=(m,w,why)=>{if(!m||S.items[m.k]||skip.has(m.k))return;const e=sc[m.k]||(sc[m.k]={m,s:0,why:[],ppl:[]});e.s+=w;if(why&&!e.why.includes(why))e.why.push(why)};
+  const seen=new Set(fresh?(S.recSeen||[]):[]),sc={},skip=new Set(S.skip),T=taste();
+  const add=(m,w,why)=>{if(!m||S.items[m.k]||skip.has(m.k)||seen.has(m.k))return;const e=sc[m.k]||(sc[m.k]={m,s:0,why:[],ppl:[]});e.s+=w;if(why&&!e.why.includes(why))e.why.push(why)};
   try{
-    const jobs=[...seeds.map(s=>tm(`/${s.media}/${s.id}/recommendations`,{language:LANG}).then(r=>(r.results||[]).forEach((x,i)=>add(reg(nm(x,s.media)),((s.rating||3.4)-2.5)*(1-i/30),dn(s)))).catch(()=>{})),
+    const jobs=[...seeds.flatMap(s=>fresh?[1,2].map(pg=>[`/${s.media}/${s.id}/${pg===1?'recommendations':'similar'}`,pg]):[[`/${s.media}/${s.id}/recommendations`,1]]).map(([u,pg])=>[u,pg,seeds.find(z=>u.startsWith(`/${z.media}/${z.id}/`))]).map(([u,pg,s])=>tm(u,{language:LANG,page:fresh?1+Math.floor(Math.random()*2):1}).then(r=>(r.results||[]).forEach((x,i)=>add(reg(nm(x,s.media)),((s.rating||3.4)-2.5)*(1-i/30),dn(s)))).catch(()=>{})),
       ...bad.map(s=>tm(`/${s.media}/${s.id}/recommendations`,{language:LANG}).then(r=>(r.results||[]).forEach((x,i)=>{const m=nm(x,s.media);if(m&&sc[m.k])sc[m.k].s-=1.2*(1-i/30)})).catch(()=>{})),
-      ...Object.values(S.favs).slice(0,8).map(p=>tm(`/person/${p.id}/combined_credits`,{language:LANG}).then(r=>(r.cast||[]).filter(x=>x.vote_count>150&&!/self|himself|herself/i.test(x.character||'')).sort((a,b)=>b.popularity-a.popularity).slice(0,12).forEach(x=>{const m=reg(nm(x));add(m,1.3,null);if(m&&sc[m.k]&&!sc[m.k].ppl.includes(pn(p)))sc[m.k].ppl.push(pn(p))})).catch(()=>{}))];
+      ...Object.values(S.favs).slice(0,8).map(p=>tm(`/person/${p.id}/combined_credits`,{language:LANG}).then(r=>(r.cast||[]).filter(x=>x.vote_count>150&&!/self|himself|herself/i.test(x.character||'')).sort((a,b)=>b.popularity-a.popularity).slice(0,fresh?30:12).forEach(x=>{const m=reg(nm(x));add(m,1.3,null);if(m&&sc[m.k]&&!sc[m.k].ppl.includes(pn(p)))sc[m.k].ppl.push(pn(p))})).catch(()=>{}))];
     await Promise.all(jobs);
-    const list=Object.values(sc).filter(e=>e.s>0).map(e=>({...e.m,score:e.s*(1+.35*tscore(e.m,T))+(e.m.vote||0)/10,why:[e.why.length?'כי אהבת '+e.why.slice(0,2).join(' ו-'):'',e.ppl.length?'בהשתתפות '+e.ppl.slice(0,2).join(' ו-'):''].filter(Boolean).join(' · ')})).sort((a,b)=>b.score-a.score).slice(0,40);
-    S.recs={items:list,at:Date.now(),sig:sig()};save();
+    const list=Object.values(sc).filter(e=>e.s>0).map(e=>({...e.m,score:(e.s*(1+.35*tscore(e.m,T))+(e.m.vote||0)/10)*(fresh?.8+Math.random()*.4:1),why:[e.why.length?'כי אהבת '+e.why.slice(0,2).join(' ו-'):'',e.ppl.length?'בהשתתפות '+e.ppl.slice(0,2).join(' ו-'):''].filter(Boolean).join(' · ')})).sort((a,b)=>b.score-a.score).slice(0,40);
+    if(fresh&&!retry&&list.length<8){S.recSeen=[];recBusy=false;toast('ראית כבר את רוב ההמלצות, מתחיל סבב חדש');return buildRecs(true,true)}
+    S.recs={items:list,at:Date.now(),sig:sig()};S.recSeen=[...(S.recSeen||[]),...list.map(m=>m.k)].slice(-800);save();
   }catch(e){toast(errText(e))}
   recBusy=false;render();
 }
@@ -650,7 +653,7 @@ document.addEventListener('click',e=>{
   else if(a==='dgen'){const g=+b.dataset.v;D.genres=D.genres.includes(g)?D.genres.filter(x=>x!==g):[...D.genres,g];rDisc()}
   else if(a==='dprov'){const p=+b.dataset.v;D.prov=D.prov.includes(p)?D.prov.filter(x=>x!==p):[...D.prov,p];rDisc()}
   else if(a==='dgo'){$('#q').value='';discover();setTimeout(()=>$('#home').scrollIntoView({behavior:'smooth'}),50)}
-  else if(a==='recs'){S.recs=null;buildRecs()}
+  else if(a==='recs'){buildRecs(true)}
   else if(a==='skip'){S.skip=[...S.skip.filter(x=>x!==k),k].slice(-300);save();render()}
   else if(a==='ptype'&&PR[actorSel]){PR[actorSel].t=b.dataset.v;render()}
   else if(a==='pmore'&&PR[actorSel]){PR[actorSel].shown+=30;render()}
