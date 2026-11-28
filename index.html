@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e0b0f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>My Watchlist</title>
+<link rel="preconnect" href="https://image.tmdb.org">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Secular+One&family=Assistant:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a private screening room: dark, warm, quick
+   IDEA: the lobby of a cinema at night; real one-sheets on the wall
+   PICTURE: posters and faces from TMDB, swipe rows like a lobby wall
+   COLOUR and TYPE: night ink, velvet crimson, marquee gold; Secular One + Assistant
+   LAYOUT: slim marquee bar, spotlight search, swipe rows, list rows, cinematic title sheet, tabs at the bottom on phones */
+:root{color-scheme:dark;--bg:#0e0b0f;--bg2:#161117;--card:#1c161e;--card2:#241d27;--ink:#f6f0f2;--mut:#a99ca3;--line:#2e2531;--red:#e5384f;--gold:#ffc531}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Assistant,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+a{color:inherit}
+img{display:block}
+.wrap{max-width:1240px;margin:0 auto}
+.top{position:relative;padding:calc(14px + env(safe-area-inset-top)) max(4vw,16px) 16px;background:linear-gradient(180deg,#2a0910,var(--bg))}
+.top::after{content:"";position:absolute;inset-inline:0;bottom:0;height:8px;background:radial-gradient(circle,#ffe3a0 0 2px,transparent 2.6px) 0 50%/16px 8px repeat-x;opacity:.8;animation:bulbs 2.4s steps(2) infinite}
+@keyframes bulbs{50%{background-position:8px 50%}}
+@media(prefers-reduced-motion:reduce){.top::after{animation:none}}
+.tb{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font:400 clamp(28px,5vw,38px)/1 "Secular One",sans-serif;margin:0}
+h1 b{color:var(--red);font-weight:400}
+.pills{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.pill{font-size:13px;font-weight:700;background:rgba(255,255,255,.08);border-radius:99px;padding:4px 10px;white-space:nowrap;border:0;color:var(--ink)}
+.pill.g{background:rgba(255,197,49,.14);color:var(--gold)}
+button.pill{min-height:32px}
+nav.tabs{position:sticky;top:0;z-index:20;background:rgba(14,11,15,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.tw{display:flex;padding:0 max(4vw,16px)}
+.tabs button{flex:1 1 0;border:0;background:none;min-height:54px;padding:8px;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;color:var(--mut);border-bottom:3px solid transparent;position:relative}
+.tabs button[aria-current=page]{color:var(--ink);border-color:var(--red)}
+.tabs svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tabs button[aria-current=page] svg{stroke:var(--red)}
+.tabs i{font-style:normal;font-size:12px;background:var(--red);color:#fff;border-radius:99px;padding:0 6px;line-height:18px}
+.tabs i:empty{display:none}
+main{padding:22px max(4vw,16px) 40px}
+.hero{position:relative;border-radius:20px;padding:clamp(18px,4vw,32px);margin-bottom:26px;background:radial-gradient(90% 140% at 85% -20%,rgba(229,56,79,.35),transparent 60%),radial-gradient(60% 120% at 0% 120%,rgba(255,197,49,.12),transparent 60%),var(--bg2);border:1px solid var(--line)}
+.sbox{display:flex;gap:8px}
+.sbox input{flex:1;height:54px;border:1px solid var(--line);border-radius:14px;padding:0 16px;background:rgba(0,0,0,.35);font-size:17px}
+.sbox input:focus{border-color:var(--red);outline:none;box-shadow:0 0 0 4px rgba(229,56,79,.2)}
+.btn{min-height:44px;border:0;border-radius:12px;padding:0 18px;background:var(--red);color:#fff;font-weight:800;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn:hover{filter:brightness(1.1)}
+.btn.ghost{background:var(--card2);color:var(--ink)}
+.btn[disabled]{opacity:.55;cursor:default}
+.sbox .btn{height:54px;padding:0 22px}
+h2{font:400 clamp(22px,3vw,30px)/1.1 "Secular One",sans-serif;margin:0 0 6px;text-wrap:balance}
+h3{font:400 20px/1.2 "Secular One",sans-serif;margin:0 0 10px}
+.mut{color:var(--mut)}.small{font-size:14px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin:12px 0 0;scrollbar-width:none}
+.chips.wrapc{flex-wrap:wrap;overflow:visible}
+.chip{flex:none;border:1px solid var(--line);background:rgba(255,255,255,.04);border-radius:99px;padding:7px 14px;min-height:40px;font-size:15px;color:var(--ink)}
+.chip:hover{border-color:var(--red)}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+details.disc{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+details.disc summary{cursor:pointer;font-weight:800;min-height:40px;display:flex;align-items:center;gap:8px;list-style:none}
+details.disc summary::before{content:"▾";color:var(--gold)}
+details.disc:not([open]) summary::before{content:"◂"}
+.dl{font-size:13px;color:var(--mut);margin-top:12px}
+.sec{margin:0 0 30px}
+.sh{display:flex;align-items:end;justify-content:space-between;gap:12px;margin-bottom:12px}
+.sh .nav{display:flex;gap:6px}
+.sh .nav button{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:18px}
+.strip{display:grid;grid-auto-flow:column;grid-auto-columns:150px;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:10px;scrollbar-width:thin}
+.strip>*{scroll-snap-align:start}
+.card{position:relative;display:flex;flex-direction:column;gap:6px}
+.poster{all:unset;box-sizing:border-box;cursor:pointer;position:relative;display:block;aspect-ratio:2/3;width:100%;border-radius:10px;overflow:hidden;background:var(--card2);box-shadow:0 8px 20px rgba(0,0,0,.45)}
+.poster:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.poster img,.th img{width:100%;height:100%;object-fit:cover}
+.pf{width:100%;height:100%;display:grid;place-items:center;padding:8px;text-align:center;font:400 16px/1.15 "Secular One",sans-serif;color:#fff;background:linear-gradient(160deg,var(--c1),var(--c2))}
+.mk{position:absolute;top:8px;inset-inline-end:8px;font-size:12px;font-weight:800;padding:1px 8px;border-radius:99px;background:var(--gold);color:#1b1418}
+.qadd{position:absolute;top:8px;inset-inline-start:8px;z-index:3;width:38px;height:38px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;font-size:22px;line-height:1}
+.ct{all:unset;cursor:pointer;font:700 15px/1.25 Assistant,sans-serif;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cm{font-size:13px;color:var(--mut)}
+.vote{color:var(--gold);font-weight:800}
+.list{display:flex;flex-direction:column;gap:10px}
+@media(min-width:900px){.list{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.li{display:grid;grid-template-columns:68px minmax(0,1fr) auto;gap:14px;align-items:center;background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:10px 12px;cursor:pointer}
+.li:hover{border-color:#54445a}
+.th{width:68px;aspect-ratio:2/3;border-radius:8px;overflow:hidden;background:var(--card2)}
+.li.sk{min-height:124px}
+.li .tt{all:unset;cursor:pointer;display:block;font:700 17px/1.25 Assistant,sans-serif;overflow-wrap:anywhere}
+.li .al{font-size:14px;color:#cfc3c9}
+.li .mt{font-size:14px;color:var(--mut);margin-top:3px;display:flex;flex-wrap:wrap;gap:2px 10px;align-items:center}
+.sp{background:rgba(255,197,49,.15);color:var(--gold);font-weight:700;border-radius:99px;padding:0 8px}
+.prv{color:#9fe3b0;font-weight:700}
+.why{font-size:14px;line-height:1.4;color:#e8dfe3;border-inline-start:3px solid var(--gold);padding-inline-start:8px;margin-top:8px}
+.acts{display:flex;flex-direction:column;gap:6px}
+.acts button{width:44px;height:42px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:18px;font-weight:800}
+.acts button.on{background:var(--red);border-color:var(--red);color:#fff}
+.more{display:block;margin:20px auto 0;min-width:220px}
+.empty{padding:32px 20px;text-align:center;border:1px dashed var(--line);border-radius:16px;color:var(--mut);background:var(--bg2)}
+.sortb{display:flex;gap:6px;align-items:center;overflow-x:auto;margin:0 0 14px;padding-bottom:2px;scrollbar-width:none}
+.sortb .chip{min-height:36px;padding:5px 12px;font-size:14px}
+.sortb>span{flex:none}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+.tools input,.tools select{min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:0 12px;font-size:16px}
+.tools input{flex:1 1 220px}
+.ppl{display:grid;grid-auto-flow:column;grid-auto-columns:104px;gap:14px;overflow-x:auto;padding:4px 0 10px;scroll-snap-type:x mandatory}
+.ppl.g{grid-auto-flow:row;grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}
+.pc{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font-size:13px;font-weight:700;line-height:1.25;overflow-wrap:anywhere;scroll-snap-align:start;position:relative}
+.pc:focus-visible{outline:3px solid var(--gold)}
+.pc small{color:var(--mut);font-weight:400}
+.av{width:76px;height:76px;border-radius:50%;overflow:hidden;background:linear-gradient(150deg,var(--c1,#4a3d4f),var(--c2,#1c161e));display:grid;place-items:center;font:400 24px/1 "Secular One",sans-serif;color:#fff;flex:none}
+.av img{width:100%;height:100%;object-fit:cover}
+.hv{position:absolute;top:0;inset-inline-start:8px;width:30px;height:30px;border-radius:50%;border:2px solid var(--bg);background:var(--card2);color:var(--mut);font-size:14px;line-height:1;padding:0}
+.hv[aria-pressed=true]{background:var(--red);color:#fff}
+.taste{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:22px;margin-bottom:22px}
+.bar{display:grid;grid-template-columns:8em minmax(0,1fr) 2.5em;gap:10px;align-items:center;margin:9px 0;font-size:15px}
+.bar>span:nth-child(2){height:12px;border-radius:6px;background:var(--card2);overflow:hidden}
+.bar b{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,var(--gold),var(--red))}
+.bar span:last-child{text-align:left;color:var(--mut);font-size:13px}
+.rowb{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px}
+.person{display:grid;grid-template-columns:140px minmax(0,1fr);gap:20px;align-items:start;margin:18px 0 22px}
+.person .ph{width:140px;aspect-ratio:2/3;border-radius:12px;overflow:hidden;background:var(--card2)}
+.person .ph img{width:100%;height:100%;object-fit:cover}
+.bio{font-size:15px;color:#ddd2d7;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+.bio.open{display:block}
+.sheet{position:fixed;inset:0;z-index:50;background:rgba(5,3,6,.75);display:flex;align-items:center;justify-content:center;padding:20px}
+.sheet[hidden],.tvm[hidden]{display:none}
+.panel{position:relative;background:var(--bg);width:min(900px,100%);max-height:calc(100vh - 40px);overflow:auto;border-radius:22px;border:1px solid var(--line)}
+.x{position:absolute;top:12px;inset-inline-end:12px;z-index:4;width:44px;height:44px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:24px;line-height:1}
+.sx{position:relative;padding:22px 24px 20px;background:#000 center/cover no-repeat}
+.sx::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(14,11,15,.35),rgba(14,11,15,.75) 55%,var(--bg))}
+.sx>*{position:relative}
+.snav{display:flex;align-items:center;gap:8px;margin:0 0 14px;padding-inline-end:56px;min-height:40px}
+.snav button{min-height:40px;padding:0 14px;border-radius:99px;border:0;background:rgba(0,0,0,.55);color:#fff;font-weight:700}
+.snav button[disabled]{opacity:.35}
+.snav span{font-size:13px;color:#e6dce1;min-width:48px;text-align:center}
+.sxg{display:grid;grid-template-columns:170px minmax(0,1fr);gap:22px;align-items:end}
+.sxg .poster{cursor:default}
+.sxg h2{font-size:clamp(26px,4.4vw,40px);margin:0}
+.orig{color:#e3d8dd;margin-top:4px}
+.facts{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.trl{display:inline-flex;align-items:center;gap:8px;margin-top:14px;min-height:46px;padding:0 18px;border-radius:12px;background:#fff;color:#111;font-weight:800;border:0;text-decoration:none}
+.trl span{color:var(--red)}
+.sb{padding:0 24px 30px}
+.st{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:18px 0 4px}
+.st button{min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:800}
+.st button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.stars{display:flex;gap:2px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.stars button{width:44px;height:44px;border:0;background:none;font-size:32px;line-height:1;color:#3a303d;padding:0}
+.stars button.on{color:var(--gold)}
+.box{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:18px;margin-top:18px}
+.provs{display:flex;flex-wrap:wrap;gap:10px}
+.prov{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:12px;padding:6px 10px 6px 12px;font-weight:700;font-size:14px}
+.prov img{width:32px;height:32px;border-radius:8px}
+textarea{width:100%;min-height:84px;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--card);font-size:16px}
+.links{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.links a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;background:var(--card2);font-weight:700;text-decoration:none}
+.links a.rt{background:#fa4b2a;color:#fff}
+.tvm{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.9);display:flex;align-items:center;justify-content:center;padding:16px}
+.tvb{position:relative;width:min(960px,100%);aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}
+.tvb iframe{width:100%;height:100%;border:0}
+.tvm .x{position:fixed;top:calc(14px + env(safe-area-inset-top));inset-inline-end:14px;background:rgba(255,255,255,.15)}
+.card2{background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:22px;margin-bottom:18px}
+.card2 input[type=text],.card2 input[type=password]{width:100%;height:50px;border:1px solid var(--line);border-radius:12px;padding:0 14px;background:rgba(0,0,0,.35);font-size:16px;direction:ltr;text-align:left}
+.card2 ol{padding-inline-start:20px;margin:8px 0}
+.card2 li{margin:4px 0}
+.prog{height:10px;border-radius:5px;background:var(--card2);overflow:hidden;margin:12px 0}
+.prog b{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--red));transition:width .2s}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:12px;z-index:80;font-weight:700;max-width:90vw;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.toast:empty{display:none}
+.foot{font-size:13px;color:var(--mut);margin-top:30px;border-top:1px solid var(--line);padding-top:14px}
+@media(max-width:700px){
+ body{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
+ nav.tabs{position:fixed;top:auto;bottom:0;inset-inline:0;border-top:1px solid var(--line);border-bottom:0;padding-bottom:env(safe-area-inset-bottom)}
+ .tw{padding:0}.tabs button{flex-direction:column;gap:2px;font-size:12px;min-height:60px;border-bottom:0;border-top:3px solid transparent;padding:6px 2px}
+ .tabs button[aria-current=page]{border-color:var(--red)}
+ .tabs i{position:absolute;top:6px;inset-inline-start:calc(50% + 6px)}
+ .strip{grid-auto-columns:36vw}
+ .sh .nav{display:none}
+ .taste{grid-template-columns:minmax(0,1fr)}
+ .sheet{padding:0;align-items:flex-end}.panel{border-radius:22px 22px 0 0;max-height:95vh}
+ .sx{padding:18px 16px 16px}.sb{padding:0 16px calc(28px + env(safe-area-inset-bottom))}
+ .sxg{grid-template-columns:116px minmax(0,1fr);gap:14px}
+ .person{grid-template-columns:110px minmax(0,1fr);gap:14px}.person .ph{width:110px}
+ .toast{bottom:calc(80px + env(safe-area-inset-bottom))}
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap tb"><h1>My <b>Watchlist</b></h1><div class="pills"><span class="pills" id="stats"></span><button class="pill" data-tab="settings" aria-label="הגדרות">⚙ הגדרות</button></div></div></header>
+<nav class="tabs" aria-label="תצוגות"><div class="wrap tw">
+ <button data-tab="home"><svg viewBox="0 0 24 24"><path d="M3 10l9-6 9 6v10H3z"/><path d="M9 20v-6h6v6"/></svg>בית</button>
+ <button data-tab="want"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg>לצפייה <i></i></button>
+ <button data-tab="watched"><svg viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></svg>צפיתי <i></i></button>
+ <button data-tab="actors"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>שחקנים <i></i></button>
+ <button data-tab="recs"><svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg>בשבילך</button>
+</div></nav>
+<main class="wrap">
+ <section id="v-home">
+  <div class="hero">
+   <form class="sbox" id="sform" role="search"><input id="q" type="search" placeholder="סרט, סדרה או שחקן (עברית או אנגלית)" autocomplete="off" aria-label="חיפוש"><button class="btn">חפש</button></form>
+   <details class="disc" id="disc"><summary>גילוי לפי ז׳אנר ושירות סטרימינג</summary><div id="discUI"></div></details>
+  </div>
+  <div id="home"></div>
+ </section>
+ <section id="v-want" hidden><div class="sh"><h2>לצפייה</h2><span class="mut" id="c-want"></span></div><div class="tools" data-list="want"></div><div id="l-want"></div></section>
+ <section id="v-watched" hidden><div class="sh"><h2>צפיתי</h2><span class="mut" id="c-watched"></span></div><div class="tools" data-list="watched"></div><div id="l-watched"></div></section>
+ <section id="v-actors" hidden><div id="actors"></div></section>
+ <section id="v-recs" hidden><div id="recs"></div></section>
+ <section id="v-settings" hidden><div id="settings"></div></section>
+ <p class="foot">נתוני הסרטים, הכרזות והתמונות מגיעים מ-TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB. נתוני הזמינות בשירותי צפייה: JustWatch.</p>
+</main>
+<div class="sheet" id="sheet" hidden><div class="panel" role="dialog" aria-modal="true" aria-label="פרטי הכותר"><button class="x" data-act="close" aria-label="סגור">×</button><div id="sh"></div></div></div>
+<div class="tvm" id="tvm" hidden><button class="x" data-act="tclose" aria-label="סגור טריילר">×</button><div class="tvb"><div id="tvf" style="width:100%;height:100%"></div></div></div>
+<div class="toast" id="toast" aria-live="polite"></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{toast('השמירה נכשלה: אין מקום באחסון של הדפדפן');return false}}};
+let KEY=LS.get('mw.key','');
+const S=Object.assign({items:{},favs:{},skip:[],recs:null},LS.get('mw.data',{}));
+const save=()=>LS.set('mw.data',S);
+const G={28:'אקשן',12:'הרפתקאות',16:'אנימציה',35:'קומדיה',80:'פשע',99:'תיעודי',18:'דרמה',10751:'משפחה',14:'פנטזיה',36:'היסטורי',27:'אימה',10402:'מוזיקלי',9648:'מסתורין',10749:'רומנטיקה',878:'מדע בדיוני',10770:'סרט טלוויזיה',53:'מתח',10752:'מלחמה',37:'מערבון',10759:'אקשן והרפתקאות',10762:'ילדים',10763:'חדשות',10764:'ריאליטי',10765:'מד״ב ופנטזיה',10766:'אופרת סבון',10767:'טוק שואו',10768:'מלחמה ופוליטיקה'};
+const MG=[28,35,18,53,80,27,878,9648,10749,12,16,99,14,36,10752,10751];
+const TG=[18,35,80,10759,9648,10765,16,99,10751,10764,10768,37];
+const PAL=[['#a3243a','#1c060b'],['#27405f','#07090f'],['#13667a','#071624'],['#5d36a0','#120a24'],['#cf9420','#2b1805'],['#3aa08f','#0a2a2a'],['#7a5468','#180f14']];
+const hash=s=>{let h=5381;for(const ch of String(s))h=(h*33+ch.codePointAt(0))>>>0;return h};
+const pv=s=>{const p=PAL[hash(s)%PAL.length];return `--c1:${p[0]};--c2:${p[1]}`};
+const ini=n=>String(n).split(/\s+/).filter(Boolean).slice(0,2).map(w=>[...w][0]).join('');
+let tt;function toast(t){const e=$('#toast');e.textContent=t;clearTimeout(tt);tt=setTimeout(()=>e.textContent='',2600)}
+
+/* ---------- TMDB ---------- */
+const API='https://api.themoviedb.org/3';
+const img=(p,s='w342')=>p?`https://image.tmdb.org/t/p/${s}${p}`:'';
+const memo=new Map();
+function tm(path,params={}){
+  const u=new URL(API+path),bearer=KEY.length>40;
+  if(!bearer)u.searchParams.set('api_key',KEY);
+  for(const [k,v] of Object.entries(params))if(v!=null&&v!=='')u.searchParams.set(k,v);
+  const url=u.toString();if(memo.has(url))return memo.get(url);
+  const p=fetch(url,bearer?{headers:{Authorization:'Bearer '+KEY,accept:'application/json'}}:{}).then(r=>{if(!r.ok)throw Object.assign(new Error('TMDB '+r.status),{status:r.status});return r.json()});
+  memo.set(url,p);p.catch(()=>memo.delete(url));return p;
+}
+const errText=e=>e&&e.status===401?'מפתח ה-API לא תקין. בדוק אותו בהגדרות.':e&&e.status===429?'יותר מדי בקשות. נסה שוב בעוד רגע.':'אין חיבור ל-TMDB. בדוק את האינטרנט ונסה שוב.';
+function nm(r,media){
+  media=r.media_type||media;if(media!=='movie'&&media!=='tv')return null;
+  const d=r.release_date||r.first_air_date||'';
+  return {k:media+'_'+r.id,id:r.id,media,title:r.title||r.name||'',orig:r.original_title||r.original_name||'',ol:r.original_language||'',year:d?+d.slice(0,4):null,date:d,poster:r.poster_path||'',genres:r.genre_ids||(r.genres||[]).map(g=>g.id),vote:Math.round((r.vote_average||0)*10)/10,votes:r.vote_count||0,pop:r.popularity||0};
+}
+const dn=m=>m.ol==='he'&&m.orig?m.orig:m.title;
+const kind=m=>m.media==='tv'?'סדרה':'סרט';
+const pool={};const reg=m=>{if(m&&!S.items[m.k])pool[m.k]=m;return m};
+const get=k=>S.items[k]||pool[k];
+const baseOf=m=>({k:m.k,id:m.id,media:m.media,title:m.title,orig:m.orig,ol:m.ol,year:m.year,date:m.date,poster:m.poster,genres:m.genres||[],vote:m.vote||0});
+
+/* ---------- state ---------- */
+let view='home',openK=null,nav={keys:[],i:-1};
+const VIEWS=['home','want','watched','actors','recs','settings'];
+const F={want:{t:'all',s:'added',q:''},watched:{t:'all',s:'date',q:''}};
+const SORT={s:'rel',a:'new',r:'rel',d:'rel'};
+const SORTS=[['rel','רלוונטיות'],['new','מהחדש לישן'],['old','מהישן לחדש'],['vote','דירוג'],['taste','לפי הטעם שלי']];
+const SR={q:'',page:0,pages:0,list:[],people:[],busy:false,err:'',type:'all',similar:null,src:'search'};
+const D={media:'movie',genres:[],prov:[],provs:{movie:null,tv:null}};
+const H={loaded:false,cin:[],soon:[],hot:[],tv:[],err:''};
+
+function setStatus(m,status){
+  const cur=S.items[m.k];if(cur&&cur.status===status)return;
+  S.items[m.k]={...baseOf(m),...(cur||{}),status,addedAt:cur&&cur.addedAt||Date.now(),watchedAt:status==='watched'?Date.now():0,rating:status==='watched'?(cur&&cur.rating||0):0};
+  save();render();toast(status==='watched'?(openK?'סומן כנצפה. כמה כוכבים?':'סומן כנצפה'):'נוסף לרשימת הצפייה');
+}
+
+/* ---------- taste ---------- */
+function taste(){
+  const g={};
+  for(const it of Object.values(S.items)){const w=it.status==='watched'?(it.rating?it.rating-2.5:.6):.35;for(const x of it.genres||[])g[x]=(g[x]||0)+w}
+  const arr=Object.entries(g).filter(e=>e[1]>0).sort((a,b)=>b[1]-a[1]);
+  return {arr,map:g,max:arr.length?arr[0][1]:1};
+}
+const tscore=(m,T)=>(m.genres||[]).reduce((a,x)=>a+(T.map[x]||0),0)/Math.max(1,T.max);
+const sortL=(a,mode)=>{const L=[...a];if(mode==='new')L.sort((x,y)=>(y.date||'').localeCompare(x.date||''));else if(mode==='old')L.sort((x,y)=>(x.date||'9999').localeCompare(y.date||'9999'));else if(mode==='vote')L.sort((x,y)=>(y.vote||0)-(x.vote||0));else if(mode==='taste'){const T=taste();L.sort((x,y)=>tscore(y,T)-tscore(x,T)||(y.vote||0)-(x.vote||0))}return L};
+const sortBar=c=>`<div class="sortb" role="group" aria-label="מיון"><span class="mut small">מיון:</span>${SORTS.map(([v,l])=>`<button class="chip ${SORT[c]===v?'on':''}" data-act="sort" data-c="${c}" data-v="${v}">${l}</button>`).join('')}</div>`;
+
+/* ---------- components ---------- */
+const pimg=(m,size='w342')=>m.poster?`<img src="${esc(img(m.poster,size))}" alt="" loading="lazy">`:`<div class="pf" style="${pv(m.title)}">${esc(dn(m))}</div>`;
+const stTxt=it=>it?(it.status==='watched'?(it.rating?'★ '+it.rating:'נצפה'):'ברשימה'):'';
+function card(m){
+  const it=S.items[m.k],k=esc(m.k),st=stTxt(it);
+  return `<article class="card"><button class="poster" data-act="open" data-k="${k}" aria-label="${esc(dn(m))}">${pimg(m)}${st?`<span class="mk">${esc(st)}</span>`:''}</button>${it?'':`<button class="qadd" data-act="want" data-k="${k}" aria-label="הוסף לרשימת הצפייה">+</button>`}
+  <button class="ct" data-act="open" data-k="${k}"><bdi>${esc(dn(m))}</bdi></button><div class="cm">${[m.year||'',m.vote?`<span class="vote">★ ${m.vote}</span>`:''].filter(Boolean).join(' · ')}</div></article>`;
+}
+function row(m,extra=''){
+  const it=S.items[m.k],k=esc(m.k),st=stTxt(it);
+  const meta=[m.year||'',kind(m),(m.genres||[]).slice(0,2).map(g=>G[g]).filter(Boolean).join(', ')].filter(Boolean).join(' · ');
+  return `<article class="li" data-act="open" data-k="${k}"><div class="th">${pimg(m,'w185')}</div>
+  <div><button class="tt" data-act="open" data-k="${k}"><bdi>${esc(dn(m))}</bdi></button>${m.ol!=='he'&&m.orig&&m.orig!==m.title&&/[a-z]/i.test(m.orig)?`<div class="al"><bdi>${esc(m.orig)}</bdi></div>`:''}
+  <div class="mt">${esc(meta)}</div><div class="mt">${m.vote?`<span class="vote">★ ${m.vote}</span>`:''}${st?`<span class="sp">${esc(st)}</span>`:''}${m.prov?`<span class="prv">ב-${esc(m.prov)}</span>`:''}</div>${extra}</div>
+  <div class="acts"><button class="${it&&it.status==='watched'?'on':''}" data-act="watched" data-k="${k}" aria-label="צפיתי">✓</button><button class="${it&&it.status==='want'?'on':''}" data-act="want" data-k="${k}" aria-label="לרשימת הצפייה">+</button></div></article>`;
+}
+const skrow=t=>`<div class="li sk"><div class="th"></div><div class="mut small">${t||''}</div></div>`;
+const skel=(n,t)=>`<div class="list">${Array.from({length:n},(_,i)=>skrow(i?'':t)).join('')}</div>`;
+const strip=(id,title,sub,list)=>list&&list.length?`<section class="sec"><div class="sh"><div><h2>${title}</h2>${sub?`<div class="mut small">${sub}</div>`:''}</div><div class="nav"><button data-act="scroll" data-s="${id}" data-d="1" aria-label="הקודם">›</button><button data-act="scroll" data-s="${id}" data-d="-1" aria-label="הבא">‹</button></div></div><div class="strip" id="${id}">${list.map(m=>card(S.items[m.k]||m)).join('')}</div></section>`:'';
+const pcard=(p,role)=>`<button class="pc" data-act="person" data-id="${esc(p.id)}"><span class="av" style="${pv(p.name)}">${p.profile?`<img src="${esc(img(p.profile,'w185'))}" alt="" loading="lazy">`:esc(ini(p.name))}</span><bdi>${esc(p.name)}</bdi>${role?`<small><bdi>${esc(role)}</bdi></small>`:''}</button>`;
+
+/* ---------- home & search ---------- */
+async function loadHome(){
+  if(H.loaded||H.busy||!KEY)return;H.busy=true;
+  try{const [a,b,c,d]=await Promise.all([tm('/movie/now_playing',{region:'IL',language:'en-US'}),tm('/movie/upcoming',{region:'IL',language:'en-US'}),tm('/trending/movie/week',{language:'en-US'}),tm('/trending/tv/week',{language:'en-US'})]);
+    const f=r=>(r.results||[]).map(x=>reg(nm(x,x.media_type||(x.title!==undefined?'movie':'tv')))).filter(Boolean);
+    H.cin=f(a);H.soon=f(b).filter(m=>!m.date||m.date>=new Date().toISOString().slice(0,10));H.hot=f(c);H.tv=f(d);H.loaded=true;H.err='';}
+  catch(e){H.err=errText(e)}
+  H.busy=false;render();
+}
+async function search(q,more){
+  q=q.trim();if(!q)return;
+  if(!more){Object.assign(SR,{q,page:0,pages:0,list:[],people:[],err:'',similar:null,src:'search',type:/סדר(ה|ות)|series/i.test(q)?'tv':/סרט|movie|film/i.test(q)?'movie':'all'});}
+  SR.busy=true;render();const tok=SR.q,page=SR.page+1;
+  try{
+    const r=await tm('/search/multi',{query:q.replace(/^(סרט|סרטים|סדרה|סדרות)\s+/,''),page,language:'en-US',include_adult:'false'});
+    if(SR.q!==tok)return;SR.page=page;SR.pages=r.total_pages||1;
+    for(const x of r.results||[]){if(x.media_type==='person'){if(!SR.people.some(p=>p.id===x.id))SR.people.push({id:x.id,name:x.name,profile:x.profile_path||'',dept:x.known_for_department||'',pop:x.popularity||0})}else{const m=reg(nm(x));if(m&&!SR.list.some(y=>y.k===m.k))SR.list.push(m)}}
+    if(!SR.list.length&&!SR.people.length)SR.err='לא נמצאו תוצאות. נסה לכתוב את השם באנגלית, או ניסוח אחר.';
+    if(!more)similarFor();
+  }catch(e){if(SR.q===tok)SR.err=errText(e)}
+  SR.busy=false;render();
+}
+async function similarFor(){
+  const top=SR.list.find(m=>SR.type==='all'||m.media===SR.type);if(!top)return;
+  const tok=SR.q;SR.similar={busy:true,list:[],of:top};render();
+  try{const r=await tm(`/${top.media}/${top.id}/recommendations`,{language:'en-US'});if(SR.q!==tok)return;
+    const T=taste(),skip=new Set(S.skip);
+    SR.similar.list=(r.results||[]).map(x=>reg(nm(x,top.media))).filter(m=>m&&!S.items[m.k]&&!skip.has(m.k)&&!SR.list.some(y=>y.k===m.k)).map(m=>({...m,sc:tscore(m,T)*2+(m.vote||0)/3})).sort((a,b)=>b.sc-a.sc).slice(0,8);
+  }catch{}
+  if(SR.similar)SR.similar.busy=false;render();
+}
+async function discover(more){
+  if(!more){Object.assign(SR,{q:'',page:0,pages:0,list:[],people:[],err:'',similar:null,src:'disc',type:D.media});}
+  SR.busy=true;render();const page=SR.page+1,provNames=D.prov.map(id=>{const p=(D.provs[D.media]||[]).find(x=>x.id===id);return p?p.name:''}).filter(Boolean);
+  try{const p={language:'en-US',page,sort_by:'popularity.desc',with_genres:D.genres.filter(g=>(D.media==='movie'?MG:TG).includes(g)).join(','),watch_region:'IL','vote_count.gte':D.media==='movie'?50:20};
+    if(D.prov.length){p.with_watch_providers=D.prov.join('|');p.with_watch_monetization_types='flatrate|free|ads'}
+    const r=await tm('/discover/'+D.media,p);SR.page=page;SR.pages=Math.min(r.total_pages||1,20);
+    for(const x of r.results||[]){const m=reg(nm(x,D.media));if(m&&!SR.list.some(y=>y.k===m.k))SR.list.push(provNames.length===1?{...m,prov:provNames[0]}:m)}
+    if(!SR.list.length)SR.err='לא נמצאו כותרים שמתאימים לבחירה הזו.';
+  }catch(e){SR.err=errText(e)}
+  SR.busy=false;render();
+}
+async function loadProviders(){
+  const md=D.media;if(D.provs[md]||!KEY)return;D.provs[md]=[];
+  try{const r=await tm('/watch/providers/'+md,{watch_region:'IL',language:'en-US'});
+    D.provs[md]=(r.results||[]).sort((a,b)=>((a.display_priorities||{}).IL??a.display_priority??99)-((b.display_priorities||{}).IL??b.display_priority??99)).slice(0,10).map(p=>({id:p.provider_id,name:p.provider_name,logo:p.logo_path}));}
+  catch{D.provs[md]=null}
+  rDisc();
+}
+function rDisc(){
+  const gs=D.media==='movie'?MG:TG,ps=D.provs[D.media]||[];
+  $('#discUI').innerHTML=`<div class="chips wrapc">${[['movie','סרטים'],['tv','סדרות']].map(([v,l])=>`<button class="chip ${D.media===v?'on':''}" data-act="dmedia" data-v="${v}">${l}</button>`).join('')}</div>
+   <div class="dl">ז׳אנר</div><div class="chips wrapc">${gs.map(g=>`<button class="chip ${D.genres.includes(g)?'on':''}" data-act="dgen" data-v="${g}">${esc(G[g])}</button>`).join('')}</div>
+   <div class="dl">זמין לצפייה בישראל ב־ (לפי JustWatch)</div><div class="chips wrapc">${ps.length?ps.map(p=>`<button class="chip ${D.prov.includes(p.id)?'on':''}" data-act="dprov" data-v="${p.id}">${esc(p.name)}</button>`).join(''):'<span class="mut small">טוען שירותים…</span>'}</div>
+   <div class="rowb" style="margin:14px 0 0"><button class="btn" data-act="dgo">הצג תוצאות</button><span class="mut small">אפשר למיין אחר כך "לפי הטעם שלי"</span></div>`;
+}
+function rHome(){
+  const el=$('#home');
+  if(SR.q||SR.src==='disc'&&(SR.list.length||SR.busy||SR.err)){
+    const all=SR.list,nm_=all.filter(m=>m.media==='movie').length,nt=all.length-nm_;
+    const shown=sortL(all.filter(m=>SR.type==='all'||m.media===SR.type),SORT.s);
+    let h=`<div class="sh"><h2>${SR.src==='disc'?'תוצאות גילוי':'תוצאות'}</h2><button class="chip" data-act="clear">חזרה לבית</button></div>`;
+    if(SR.src==='search')h+=`<div class="chips" style="margin:0 0 12px">${[['all','הכל',all.length],['movie','סרטים',nm_],['tv','סדרות',nt]].map(([v,l,c])=>`<button class="chip ${SR.type===v?'on':''}" data-act="stype" data-v="${v}">${l} · ${c}</button>`).join('')}</div>`;
+    if(SR.people.length&&SR.src==='search')h+=`<section class="sec"><h3>אנשים</h3><div class="ppl">${SR.people.sort((a,b)=>b.pop-a.pop).map(p=>pcard(p,p.dept==='Acting'?'שחקן/ית':p.dept==='Directing'?'במאי/ת':'')).join('')}</div></section>`;
+    if(SR.err&&!all.length)h+=`<div class="empty">${esc(SR.err)}</div>`;
+    if(all.length)h+=sortBar('s')+(shown.length?`<div class="list">${shown.map(m=>row(S.items[m.k]?{...S.items[m.k],prov:m.prov}:m)).join('')}</div>`:`<div class="empty">אין ${SR.type==='movie'?'סרטים':'סדרות'} בתוצאות האלה.</div>`);
+    if(SR.busy)h+=all.length?skel(1,'טוען…'):skel(3,'מחפש…');
+    else if(SR.page<SR.pages&&all.length)h+=`<button class="btn ghost more" data-act="more">עוד תוצאות</button>`;
+    const sm=SR.similar;
+    if(sm&&(sm.busy||sm.list.length))h+=`<section class="sec" style="margin-top:34px"><div class="sh"><div><h2>מומלץ עבורך</h2><div class="mut small">דומים ל-<bdi>${esc(dn(sm.of))}</bdi>, מדורגים לפי הז׳אנרים שאתה אוהב</div></div></div>${sm.busy?skel(2,'מחפש…'):`<div class="list">${sm.list.map(m=>row(m)).join('')}</div>`}</section>`;
+    el.innerHTML=h;return;
+  }
+  if(!H.loaded){loadHome();el.innerHTML=H.err?`<div class="empty">${esc(H.err)}<div style="margin-top:12px"><button class="btn" data-act="reloadhome">נסה שוב</button></div></div>`:skel(3,'טוען…');return}
+  const all=Object.values(S.items),want=all.filter(i=>i.status==='want').sort((a,b)=>(b.addedAt||0)-(a.addedAt||0)).slice(0,15),recent=[...all].sort((a,b)=>Math.max(b.addedAt||0,b.watchedAt||0)-Math.max(a.addedAt||0,a.watchedAt||0)).slice(0,15);
+  const rc=S.recs&&S.recs.items?S.recs.items.filter(m=>!S.items[m.k]).slice(0,12):[];
+  el.innerHTML=strip('s-cin','בקולנוע בישראל עכשיו','',H.cin)+strip('s-want','מחכים לך','',want)+strip('s-rec','בשבילך','לפי הדירוגים שלך',rc)+strip('s-hot','סרטים חמים השבוע','',H.hot)+strip('s-tv','סדרות חמות השבוע','',H.tv)+strip('s-soon','בקרוב לקולנוע','',H.soon)+strip('s-recent','פעילות אחרונה','',recent);
+}
+
+/* ---------- lists ---------- */
+function tools(v){
+  return `<input type="search" data-f="q" placeholder="סינון לפי שם" aria-label="סינון">
+  <select data-f="t" aria-label="סוג"><option value="all">סרטים וסדרות</option><option value="movie">רק סרטים</option><option value="tv">רק סדרות</option></select>
+  <select data-f="s" aria-label="מיון">${v==='watched'?'<option value="date">נצפה לאחרונה</option><option value="rating">לפי הדירוג שלי</option>':'<option value="added">נוסף לאחרונה</option><option value="taste">לפי הטעם שלי</option>'}<option value="new">שנה: מהחדש לישן</option><option value="old">שנה: מהישן לחדש</option><option value="vote">דירוג TMDB</option><option value="name">שם</option></select>`;
+}
+function rList(v){
+  const f=F[v],q=f.q.trim().toLowerCase(),allv=Object.values(S.items).filter(i=>i.status===v);
+  let a=allv.filter(i=>f.t==='all'||i.media===f.t);
+  if(q)a=a.filter(i=>[i.title,i.orig,i.heTitle].join(' ').toLowerCase().includes(q));
+  const S2={added:(x,y)=>(y.addedAt||0)-(x.addedAt||0),date:(x,y)=>(y.watchedAt||0)-(x.watchedAt||0),rating:(x,y)=>(y.rating||0)-(x.rating||0),name:(x,y)=>dn(x).localeCompare(dn(y),'he')};
+  a=S2[f.s]?a.sort(S2[f.s]):sortL(a,f.s);
+  $('#c-'+v).textContent=allv.length?allv.length+' כותרים':'';
+  $('#l-'+v).innerHTML=a.length?`<div class="list">${a.map(m=>row(m)).join('')}</div>`:`<div class="empty">${allv.length?'אין כותרים שמתאימים לסינון.':v==='want'?'הרשימה ריקה. חפש סרט או סדרה ולחץ "+".':'עוד לא סימנת שום דבר כנצפה. חפש כותר ולחץ "✓", ואז דרג אותו.'}</div>`;
+}
+
+/* ---------- recommendations ---------- */
+const sig=()=>hash(Object.values(S.items).map(i=>i.k+i.status+(i.rating||0)).sort().join()+Object.keys(S.favs).join()).toString(36);
+let recBusy=false;
+async function buildRecs(){
+  if(recBusy||!KEY)return;recBusy=true;render();
+  const W=Object.values(S.items).filter(i=>i.status==='watched');
+  let seeds=W.filter(i=>i.rating>=4).sort((a,b)=>b.rating-a.rating||(b.watchedAt||0)-(a.watchedAt||0)).slice(0,12);
+  if(seeds.length<4)seeds=seeds.concat(W.filter(i=>!i.rating).sort((a,b)=>(b.watchedAt||0)-(a.watchedAt||0)).slice(0,6-seeds.length));
+  const bad=W.filter(i=>i.rating&&i.rating<=2).slice(0,6);
+  const sc={},skip=new Set(S.skip),T=taste();
+  const add=(m,w,why)=>{if(!m||S.items[m.k]||skip.has(m.k))return;const e=sc[m.k]||(sc[m.k]={m,s:0,why:[],ppl:[]});e.s+=w;if(why&&!e.why.includes(why))e.why.push(why)};
+  try{
+    const jobs=[...seeds.map(s=>tm(`/${s.media}/${s.id}/recommendations`,{language:'en-US'}).then(r=>(r.results||[]).forEach((x,i)=>add(reg(nm(x,s.media)),((s.rating||3.4)-2.5)*(1-i/30),dn(s)))).catch(()=>{})),
+      ...bad.map(s=>tm(`/${s.media}/${s.id}/recommendations`,{language:'en-US'}).then(r=>(r.results||[]).forEach((x,i)=>{const m=nm(x,s.media);if(m&&sc[m.k])sc[m.k].s-=1.2*(1-i/30)})).catch(()=>{})),
+      ...Object.values(S.favs).slice(0,8).map(p=>tm(`/person/${p.id}/combined_credits`,{language:'en-US'}).then(r=>(r.cast||[]).filter(x=>x.vote_count>150&&!/self|himself|herself/i.test(x.character||'')).sort((a,b)=>b.popularity-a.popularity).slice(0,12).forEach(x=>{const m=reg(nm(x));add(m,1.3,null);if(m&&sc[m.k]&&!sc[m.k].ppl.includes(p.name))sc[m.k].ppl.push(p.name)})).catch(()=>{}))];
+    await Promise.all(jobs);
+    const list=Object.values(sc).filter(e=>e.s>0).map(e=>({...e.m,score:e.s*(1+.35*tscore(e.m,T))+(e.m.vote||0)/10,why:[e.why.length?'כי אהבת '+e.why.slice(0,2).join(' ו-'):'',e.ppl.length?'בהשתתפות '+e.ppl.slice(0,2).join(' ו-'):''].filter(Boolean).join(' · ')})).sort((a,b)=>b.score-a.score).slice(0,40);
+    S.recs={items:list,at:Date.now(),sig:sig()};save();
+  }catch(e){toast(errText(e))}
+  recBusy=false;render();
+}
+function rRecs(){
+  const T=taste(),W=Object.values(S.items).filter(i=>i.status==='watched'),rated=W.filter(i=>i.rating).length;
+  if(!recBusy&&W.length&&(!S.recs||S.recs.sig!==sig()))setTimeout(buildRecs,0);
+  let h=`<div class="taste"><div><h2>הטעם שלך</h2>${T.arr.length?T.arr.slice(0,8).map(([g,v])=>`<div class="bar"><span>${esc(G[g]||'אחר')}</span><span><b style="width:${Math.max(6,Math.round(v/T.max*100))}%"></b></span><span>${Math.round(v/T.max*100)}</span></div>`).join(''):'<p class="mut">סמן ודרג כמה כותרים שראית, והפרופיל ייבנה כאן.</p>'}</div>
+   <div><h3>השחקנים שלך</h3>${Object.keys(S.favs).length?`<div class="ppl g">${Object.values(S.favs).slice(0,6).map(p=>pcard(p)).join('')}</div>`:'<p class="mut small">סמן שחקנים ב-♥ והעבודות שלהם ייכנסו להמלצות.</p>'}
+   <p class="mut small" style="margin-top:12px">${W.length} נצפו, ${rated} מדורגים. ההמלצות נבנות מהכותרים שדירגת 4-5 כוכבים, מהשחקנים שסימנת ומהז׳אנרים שאתה אוהב, ומתרחקות ממה שדירגת 1-2.</p></div></div>`;
+  h+=`<div class="rowb"><button class="btn" data-act="recs" ${recBusy?'disabled':''}>${recBusy?'מחשב המלצות…':'רענן המלצות'}</button>${S.recs?`<span class="mut small">עודכן ${esc(new Date(S.recs.at).toLocaleDateString('he-IL'))}</span>`:''}</div>`;
+  const L=S.recs?S.recs.items.filter(m=>!S.items[m.k]&&!S.skip.includes(m.k)):[];
+  if(recBusy&&!L.length)h+=skel(3,'מחשב המלצות…');
+  else if(L.length)h+=sortBar('r')+`<div class="list">${sortL(L,SORT.r==='rel'?'':SORT.r).map(m=>row(m,`${m.why?`<div class="why">${esc(m.why)}</div>`:''}<button class="chip" style="min-height:36px;margin-top:8px" data-act="skip" data-k="${esc(m.k)}">לא מעניין אותי</button>`)).join('')}</div>`;
+  else if(!W.length)h+='<div class="empty">סמן כמה סרטים שראית ודרג אותם, וההמלצות יופיעו כאן.</div>';
+  $('#recs').innerHTML=h;
+}
+
+/* ---------- actors ---------- */
+let actorSel=null;const PR={};
+async function loadPerson(id){
+  if(PR[id]&&(PR[id].d||PR[id].busy))return;PR[id]={busy:true,shown:30};render();
+  try{const d=await tm('/person/'+id,{language:'en-US',append_to_response:'combined_credits,translations'});
+    const he=((d.translations||{}).translations||[]).find(t=>t.iso_639_1==='he');
+    const seen=new Set(),works=[];
+    const push=(x,role)=>{const m=nm(x);if(!m||seen.has(m.k))return;if(/^(self|himself|herself)\b/i.test(x.character||'')||[10767,10763,10764].some(g=>(m.genres||[]).includes(g)))return;seen.add(m.k);works.push({...reg(m),role})};
+    for(const x of (d.combined_credits||{}).cast||[])push(x,x.character||'');
+    for(const x of (d.combined_credits||{}).crew||[])if(x.job==='Director')push(x,'בימוי');
+    PR[id]={d,bio:(he&&he.data&&he.data.biography)||d.biography||'',works,shown:30,t:'all'};
+  }catch(e){PR[id]={err:errText(e)}}
+  render();
+}
+async function showPerson(id){id=+id;actorSel=id;loadPerson(id);if(view!=='actors')go('actors');else{render();window.scrollTo(0,0)}}
+let pq={q:'',list:[],busy:false};
+async function searchPerson(q){q=q.trim();if(!q)return;pq={q,list:[],busy:true};render();
+  try{const r=await tm('/search/person',{query:q,language:'en-US'});pq.list=(r.results||[]).slice(0,12).map(x=>({id:x.id,name:x.name,profile:x.profile_path||'',dept:x.known_for_department||''}))}catch(e){toast(errText(e))}
+  pq.busy=false;render();}
+function rActors(){
+  const fl=Object.values(S.favs).sort((a,b)=>a.name.localeCompare(b.name));
+  let h=`<h2>השחקנים שלי</h2>${fl.length?`<div class="ppl">${fl.map(p=>pcard(p)).join('')}</div>`:'<div class="empty" style="margin-top:10px">עוד לא סימנת שחקנים. פתח סרט, ובשורת השחקנים לחץ על ♥.</div>'}
+  <form class="sbox" id="aform" style="margin-top:16px"><input id="aq" type="search" placeholder="חפש שחקן, שחקנית או במאי" aria-label="חיפוש אדם" autocomplete="off" value="${esc(pq.q)}"><button class="btn">חפש</button></form>`;
+  if(pq.busy)h+='<p class="mut">מחפש…</p>';else if(pq.list.length&&!actorSel)h+=`<div class="ppl g" style="margin-top:14px">${pq.list.map(p=>pcard(p,p.dept==='Acting'?'':p.dept)).join('')}</div>`;
+  if(actorSel){
+    const P=PR[actorSel]||{};
+    if(P.busy)h+=skel(3,'טוען…');
+    else if(P.err)h+=`<div class="empty">${esc(P.err)}</div>`;
+    else if(P.d){
+      const d=P.d,fav=!!S.favs[d.id],mine=P.works.filter(m=>S.items[m.k]);
+      const ws=sortL(P.works.filter(m=>P.t==='all'||m.media===P.t),SORT.a==='rel'?'':SORT.a);
+      h+=`<div class="person"><div class="ph">${d.profile_path?`<img src="${esc(img(d.profile_path,'w342'))}" alt="">`:`<div class="pf" style="${pv(d.name)}">${esc(ini(d.name))}</div>`}</div><div>
+        <h2 style="margin:0"><bdi>${esc(d.name)}</bdi></h2><div class="mut small">${[d.known_for_department==='Acting'?'שחקן/ית':d.known_for_department==='Directing'?'במאי/ת':d.known_for_department,d.birthday?'נולד/ה '+new Date(d.birthday).toLocaleDateString('he-IL'):'',d.place_of_birth].filter(Boolean).map(esc).join(' · ')}</div>
+        <div class="rowb" style="margin:12px 0"><button class="btn ${fav?'':'ghost'}" data-act="fav" data-id="${d.id}" aria-pressed="${fav}">${fav?'♥ בשחקנים שלי':'♡ הוסף לשחקנים שלי'}</button><span class="mut small">${mine.length} כותרים ברשימות שלך</span></div>
+        ${P.bio?`<div class="bio" id="bio"><bdi>${esc(P.bio)}</bdi></div><button class="chip" style="margin-top:6px;min-height:34px" data-act="bio">קרא עוד</button>`:''}</div></div>`;
+      if(mine.length)h+=`<section class="sec"><h3>ברשימות שלך</h3><div class="list">${sortL(mine,SORT.a==='rel'?'':SORT.a).map(m=>row(S.items[m.k],m.role?`<div class="mt">${esc(m.role)}</div>`:'')).join('')}</div></section>`;
+      const nm_=P.works.filter(m=>m.media==='movie').length;
+      h+=`<section class="sec"><h3>כל העבודות · ${P.works.length}</h3><div class="chips" style="margin:0 0 12px">${[['all','הכל',P.works.length],['movie','סרטים',nm_],['tv','סדרות',P.works.length-nm_]].map(([v,l,c])=>`<button class="chip ${P.t===v?'on':''}" data-act="ptype" data-v="${v}">${l} · ${c}</button>`).join('')}</div>${sortBar('a')}
+        <div class="list">${ws.slice(0,P.shown).map(m=>row(S.items[m.k]||m,m.role?`<div class="mt">${esc(m.role)}</div>`:'')).join('')}</div>${ws.length>P.shown?`<button class="btn ghost more" data-act="pmore">טען עוד (${ws.length-P.shown})</button>`:''}</section>`;
+    }
+  }
+  const el=$('#actors'),f=document.activeElement&&document.activeElement.id==='aq'?$('#aq').value:null;
+  el.innerHTML=h;if(f!==null){const a=$('#aq');a.value=f;a.focus()}
+  $('#aform').addEventListener('submit',e=>{e.preventDefault();actorSel=null;searchPerson($('#aq').value)});
+}
+
+/* ---------- title sheet ---------- */
+const DT={};
+async function loadTitle(k){
+  if(DT[k])return;const [media,id]=k.split('_');DT[k]={busy:true};
+  try{const d=await tm(`/${media}/${id}`,{language:'en-US',append_to_response:'credits,videos,watch/providers,recommendations,translations,external_ids'+(media==='tv'?',aggregate_credits':'')});
+    const tr=((d.translations||{}).translations||[]).find(t=>t.iso_639_1==='he'),he=tr&&tr.data||{};
+    const m=nm(d,media);
+    const vids=((d.videos||{}).results||[]).filter(v=>v.site==='YouTube');
+    const trailer=vids.find(v=>v.type==='Trailer'&&v.official)||vids.find(v=>v.type==='Trailer')||vids.find(v=>v.type==='Teaser');
+    const cast=media==='tv'&&d.aggregate_credits?(d.aggregate_credits.cast||[]).slice(0,16).map(c=>({id:c.id,name:c.name,profile:c.profile_path||'',role:((c.roles||[])[0]||{}).character||''})):((d.credits||{}).cast||[]).slice(0,16).map(c=>({id:c.id,name:c.name,profile:c.profile_path||'',role:c.character||''}));
+    const dir=media==='tv'?(d.created_by||[]).map(c=>({id:c.id,name:c.name})):((d.credits||{}).crew||[]).filter(c=>c.job==='Director').map(c=>({id:c.id,name:c.name}));
+    const pv_=((d['watch/providers']||{}).results||{}).IL||null;
+    DT[k]={m:{...m,heTitle:he.title||he.name||''},backdrop:d.backdrop_path||'',overview:he.overview||d.overview||'',runtime:d.runtime||(d.episode_run_time||[])[0]||null,seasons:d.number_of_seasons||null,status:d.status||'',tagline:d.tagline||'',
+      cast,dir,trailer:trailer?trailer.key:'',imdb:(d.external_ids||{}).imdb_id||'',prov:pv_,recs:((d.recommendations||{}).results||[]).slice(0,14).map(x=>reg(nm(x,media))).filter(Boolean)};
+    const it=S.items[k];if(it&&(!it.poster||!it.genres||!it.genres.length||it.heTitle!==DT[k].m.heTitle)){S.items[k]={...it,poster:m.poster||it.poster,genres:m.genres,vote:m.vote,heTitle:DT[k].m.heTitle};save()}
+  }catch(e){DT[k]={err:errText(e)}}
+  if(openK===k)rSheet();
+}
+function provBlock(p){
+  if(!p)return '<p class="mut" style="margin:0">אין מידע על זמינות לצפייה בישראל.</p>';
+  const grp=[['flatrate','במנוי'],['free','חינם'],['ads','חינם עם פרסומות'],['rent','להשכרה'],['buy','לקנייה']].filter(([g])=>p[g]&&p[g].length);
+  if(!grp.length)return '<p class="mut" style="margin:0">לא זמין כרגע לצפייה בישראל.</p>';
+  return grp.map(([g,l])=>`<div class="dl" style="margin:8px 0 6px">${l}</div><div class="provs">${p[g].map(x=>`<span class="prov">${x.logo_path?`<img src="${esc(img(x.logo_path,'w92'))}" alt="">`:''}${esc(x.provider_name)}</span>`).join('')}</div>`).join('')+(p.link&&/^https:\/\//.test(p.link)?`<a class="small" style="display:inline-block;margin-top:10px;color:var(--gold)" href="${esc(p.link)}" target="_blank" rel="noopener">פרטים מלאים ב-JustWatch ↗</a>`:'');
+}
+function rSheet(){
+  const k=openK,base=get(k),D_=DT[k]||{},m=D_.m?{...base,...D_.m}:base;if(!m){closeSheet();return}
+  const it=S.items[k],name=dn(m);
+  const facts=[m.year,kind(m),m.media==='tv'?(D_.seasons?D_.seasons+' עונות':''):(D_.runtime?Math.floor(D_.runtime/60)+'ש׳ '+(D_.runtime%60)+'ד׳':''),m.vote?'★ '+m.vote+' TMDB':''].filter(Boolean);
+  const nv=nav.keys.length>1?`<div class="snav"><button data-act="nav" data-d="-1" ${nav.i<=0?'disabled':''}>› הקודם</button><span>${nav.i+1} / ${nav.keys.length}</span><button data-act="nav" data-d="1" ${nav.i>=nav.keys.length-1?'disabled':''}>הבא ‹</button></div>`:'<div class="snav"></div>';
+  const alt=m.ol==='he'?(m.title!==name?m.title:''):(m.heTitle&&m.heTitle!==name?m.heTitle:'');
+  $('#sh').innerHTML=`<div class="sx" style="${D_.backdrop?`background-image:url('${esc(img(D_.backdrop,'w780'))}')`:''}">${nv}<div class="sxg"><div class="poster">${pimg(m,'w342')}</div><div>
+    <h2><bdi>${esc(name)}</bdi></h2>${alt?`<div class="orig"><bdi>${esc(alt)}</bdi></div>`:''}
+    <div class="facts">${facts.map(f=>`<span class="pill">${esc(f)}</span>`).join('')}${(m.genres||[]).slice(0,3).map(g=>G[g]?`<span class="pill g">${esc(G[g])}</span>`:'').join('')}</div>
+    ${D_.dir&&D_.dir.length?`<div class="small" style="margin-top:10px">${m.media==='tv'?'יצירה':'בימוי'}: ${D_.dir.slice(0,2).map(p=>`<button class="chip" style="min-height:32px;padding:2px 10px" data-act="person" data-id="${p.id}"><bdi>${esc(p.name)}</bdi></button>`).join(' ')}</div>`:''}
+    ${D_.trailer?`<button class="trl" data-act="trailer" data-v="${esc(D_.trailer)}"><span aria-hidden="true">▶</span> צפה בטריילר</button>`:D_.busy?'':`<a class="trl" href="https://www.youtube.com/results?search_query=${encodeURIComponent(m.title+' '+(m.year||'')+' trailer')}" target="_blank" rel="noopener"><span aria-hidden="true">▶</span> חפש טריילר</a>`}
+   </div></div></div>
+   <div class="sb">
+    <div class="st"><button data-act="watched" data-k="${esc(k)}" aria-pressed="${!!(it&&it.status==='watched')}">✓ צפיתי</button><button data-act="want" data-k="${esc(k)}" aria-pressed="${!!(it&&it.status==='want')}">+ ברשימת הצפייה</button>${it?`<button data-act="remove" data-k="${esc(k)}">הסר מהרשימות</button>`:''}</div>
+    ${it&&it.status==='watched'?`<div class="stars" role="group" aria-label="הדירוג שלי">${[1,2,3,4,5].map(n=>`<button class="${n<=(it.rating||0)?'on':''}" data-act="rate" data-n="${n}" data-k="${esc(k)}" aria-label="${n} כוכבים">★</button>`).join('')}<span class="mut small" style="margin-inline-start:8px">${it.rating?'הדירוג שלך':'כמה אהבת?'}${it.watchedAt?' · נצפה '+esc(new Date(it.watchedAt).toLocaleDateString('he-IL')):''}</span></div>`:''}
+    ${m.why?`<div class="why" style="margin-top:16px">${esc(m.why)}</div>`:''}
+    ${D_.err?`<div class="box">${esc(D_.err)}</div>`:''}
+    <div class="box"><h3>עלילה</h3>${D_.tagline?`<p class="mut" style="margin:0 0 6px"><bdi>${esc(D_.tagline)}</bdi></p>`:''}<p style="margin:0"><bdi>${D_.busy?'<span class="mut">טוען…</span>':esc(D_.overview)||'<span class="mut">אין תקציר.</span>'}</bdi></p></div>
+    <div class="box"><h3>איפה לצפות בישראל</h3>${D_.busy?'<span class="mut">טוען…</span>':provBlock(D_.prov)}</div>
+    ${D_.cast&&D_.cast.length?`<div class="box"><h3>שחקנים</h3><div class="ppl">${D_.cast.map(c=>`<div style="position:relative">${pcard(c,c.role)}<button class="hv" data-act="fav" data-id="${c.id}" aria-pressed="${!!S.favs[c.id]}" aria-label="שחקן אהוב: ${esc(c.name)}">♥</button></div>`).join('')}</div></div>`:''}
+    ${D_.recs&&D_.recs.length?`<div class="box"><h3>אם אהבת את זה</h3><div class="strip" id="s-sim">${D_.recs.map(x=>card(S.items[x.k]||x)).join('')}</div></div>`:''}
+    ${it?`<div class="box"><h3>הערה אישית</h3><textarea id="note" data-k="${esc(k)}" placeholder="עם מי ראיתי, מה אהבתי…">${esc(it.note||'')}</textarea></div>`:''}
+    <div class="links"><a class="rt" href="https://www.rottentomatoes.com/search?search=${encodeURIComponent(m.title)}" target="_blank" rel="noopener">Rotten Tomatoes</a>${D_.imdb&&/^tt\d+$/.test(D_.imdb)?`<a href="https://www.imdb.com/title/${D_.imdb}/" target="_blank" rel="noopener">IMDb</a>`:''}<a href="https://www.themoviedb.org/${m.media}/${m.id}" target="_blank" rel="noopener">TMDB</a></div>
+   </div>`;
+}
+function navTo(d){const i=nav.i+d;if(i<0||i>=nav.keys.length)return;nav.i=i;openK=nav.keys[i];loadTitle(openK);rSheet();const P=$('.panel');P.scrollTop=0;P.style.transform=''}
+function openSheet(k){if(!get(k))return;openK=k;loadTitle(k);rSheet();$('#sheet').hidden=false;$('.panel').scrollTop=0;$('.panel').style.transform='';document.body.style.overflow='hidden';$('#sheet .x').focus();if(location.hash!=='#title')location.hash='title'}
+function hideSheet(){openK=null;$('#sheet').hidden=true;document.body.style.overflow='';closeTrailer(true)}
+function closeSheet(viaNav){if(!openK)return;hideSheet();if(location.hash==='#title'){if(viaNav)location.replace('#'+view);else history.back()}}
+function openTrailer(v){$('#tvf').innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(v)}?autoplay=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="טריילר"></iframe>`;$('#tvm').hidden=false}
+function closeTrailer(silent){$('#tvf').innerHTML='';$('#tvm').hidden=true}
+{const P=$('.panel');let x0=0,y0=0,dx=0,dy=0,top=false,ax='',skip=false;
+ P.addEventListener('touchstart',e=>{const t=e.touches[0];x0=t.clientX;y0=t.clientY;dx=dy=0;ax='';top=P.scrollTop<=0;skip=!!e.target.closest('.ppl,.strip,textarea');P.style.transition='none'},{passive:true});
+ P.addEventListener('touchmove',e=>{if(skip)return;const t=e.touches[0];dx=t.clientX-x0;dy=t.clientY-y0;if(!ax&&Math.hypot(dx,dy)>12)ax=Math.abs(dx)>Math.abs(dy)*1.3?'x':'y';
+   if(ax==='y'&&top&&dy>0)P.style.transform=`translateY(${dy*.7}px)`;else if(ax==='x'&&nav.keys.length>1)P.style.transform=`translateX(${dx*.35}px)`},{passive:true});
+ P.addEventListener('touchend',()=>{P.style.transition='transform .2s';if(skip){skip=false;return}if(ax==='y'&&top&&dy>110){closeSheet();return}P.style.transform='';if(ax==='x'&&Math.abs(dx)>70)navTo(dx>0?1:-1)});}
+
+/* ---------- settings / import / export ---------- */
+let IMP=null;
+async function importData(data){
+  const list=Array.isArray(data&&data.items)?data.items:[],favs=Array.isArray(data&&data.favs)?data.favs:[];
+  IMP={done:0,total:list.length+favs.length,fail:[],ok:0};render();
+  const one=async it=>{
+    const media=it.type==='series'||it.media==='tv'?'tv':'movie',title=String(it.title||'').slice(0,150);if(!title){IMP.done++;return}
+    try{let r=await tm('/search/'+media,{query:title,language:'en-US',[media==='movie'?'year':'first_air_date_year']:it.year||''});
+      if(!(r.results||[]).length&&it.year)r=await tm('/search/'+media,{query:title,language:'en-US'});
+      if(!(r.results||[]).length)r=await tm('/search/'+(media==='movie'?'tv':'movie'),{query:title,language:'en-US'});
+      const x=(r.results||[])[0];
+      if(x){const m=nm(x,x.title!==undefined?'movie':'tv'),cur=S.items[m.k]||{};S.items[m.k]={...baseOf(m),...cur,status:it.status==='watched'?'watched':'want',rating:Math.max(0,Math.min(5,+it.rating||0))||cur.rating||0,note:String(it.note||cur.note||'').slice(0,2000),addedAt:+it.addedAt||cur.addedAt||Date.now(),watchedAt:+it.watchedAt||cur.watchedAt||0};IMP.ok++}
+      else IMP.fail.push(title);
+    }catch(e){IMP.fail.push(title)}
+    IMP.done++;if(IMP.done%3===0)render();
+  };
+  const q=[...list];await Promise.all(Array.from({length:4},async()=>{while(q.length)await one(q.shift())}));
+  for(const f of favs){const n=String(f.n||f.name||'').slice(0,80);if(!n){IMP.done++;continue}
+    try{const r=await tm('/search/person',{query:n});const x=(r.results||[])[0];if(x)S.favs[x.id]={id:x.id,name:x.name,profile:x.profile_path||''};else IMP.fail.push(n)}catch{IMP.fail.push(n)}IMP.done++}
+  save();IMP.fin=true;S.recs=null;save();render();
+}
+function rSettings(){
+  const n=Object.keys(S.items).length;
+  let h=`<div class="card2"><h2>מפתח TMDB</h2>
+   ${KEY?`<p class="mut" style="margin:4px 0 10px">מחובר. המפתח שמור רק בדפדפן הזה.</p>`:`<p style="margin:4px 0 10px">כדי שהאפליקציה תעבוד צריך מפתח API חינמי של TMDB:</p>`}
+   <ol class="small"><li>פתח חשבון ב-<a href="https://www.themoviedb.org/signup" target="_blank" rel="noopener" style="color:var(--gold)">themoviedb.org</a> ואשר את המייל.</li><li>בהגדרות החשבון, בלשונית <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener" style="color:var(--gold)">API</a>, בקש מפתח מסוג Developer לשימוש אישי.</li><li>העתק את ה-API Key (32 תווים) או את ה-Read Access Token, והדבק כאן.</li></ol>
+   <form id="kform" class="sbox" style="margin-top:10px"><input id="kin" type="password" placeholder="API Key" autocomplete="off" aria-label="מפתח API"><button class="btn">שמור</button></form>
+   <p class="mut small" id="kmsg" style="margin:8px 0 0"></p></div>
+  <div class="card2"><h2>העברת הרשימות מהגרסה הקודמת</h2>
+   <p class="small" style="margin:4px 0 10px">בגרסה הקודמת לחצת "גיבוי", והגיבוי הועתק ללוח. הדבק אותו כאן, או בחר את קובץ הגיבוי:</p>
+   <textarea id="paste" placeholder='{"app":"my-watchlist",...}' style="direction:ltr;min-height:70px"></textarea>
+   <div class="rowb" style="margin-top:10px"><button class="btn" data-act="imppaste" ${KEY?'':'disabled'}>ייבא מהטקסט</button>${KEY?'':'<span class="mut small">שמור קודם מפתח API למעלה</span>'}<label class="btn ghost" style="cursor:pointer">בחר קובץ<input type="file" id="impfile" accept=".json,application/json,text/plain" hidden></label></div>
+   ${IMP?`<div class="prog"><b style="width:${IMP.total?Math.round(IMP.done/IMP.total*100):100}%"></b></div><p class="small" style="margin:0">${IMP.fin?`הייבוא הסתיים: ${IMP.ok} כותרים${Object.keys(S.favs).length?' ו-'+Object.keys(S.favs).length+' שחקנים':''}.`:`מייבא… ${IMP.done} מתוך ${IMP.total}`}</p>${IMP.fin&&IMP.fail.length?`<p class="small mut">לא נמצאו (אפשר לחפש ולסמן ידנית): ${IMP.fail.map(esc).join(', ')}</p>`:''}`:''}
+  </div>
+  <div class="card2"><h2>גיבוי והעברה בין מכשירים</h2>
+   <p class="small" style="margin:4px 0 10px">הרשימות נשמרות בדפדפן הזה בלבד (${n} כותרים). כדי להעביר אותן למכשיר אחר, ייצא גיבוי וייבא אותו שם.</p>
+   <div class="rowb"><button class="btn ghost" data-act="exp">הורד קובץ גיבוי</button><button class="btn ghost" data-act="expcopy">העתק גיבוי</button></div></div>
+  <div class="card2"><h2>אודות</h2><p class="small" style="margin:0">הנתונים, הכרזות ותמונות השחקנים מגיעים מ-<a href="https://www.themoviedb.org" target="_blank" rel="noopener" style="color:var(--gold)">TMDB</a>. This product uses the TMDB API but is not endorsed or certified by TMDB. נתוני הזמינות בשירותי צפייה מגיעים מ-JustWatch דרך TMDB.</p></div>`;
+  $('#settings').innerHTML=h;
+  $('#kform').addEventListener('submit',async e=>{e.preventDefault();const v=$('#kin').value.trim();if(!v)return;const old=KEY;KEY=v;memo.clear();$('#kmsg').textContent='בודק…';
+    try{await tm('/configuration');LS.set('mw.key',KEY);H.loaded=false;$('#kmsg').textContent='המפתח תקין ונשמר ✓';toast('מחובר ל-TMDB');rSettings();$('#kmsg').textContent='המפתח תקין ונשמר ✓'}catch(err){if(err.status===401){KEY=old;memo.clear();$('#kmsg').textContent='המפתח לא תקין. בדוק שהעתקת אותו במלואו.'}else{LS.set('mw.key',KEY);H.loaded=false;rSettings();$('#kmsg').textContent=location.protocol==='file:'||/claude/.test(location.hostname)||!location.hostname?'המפתח נשמר, אבל אין חיבור ל-TMDB מכאן. הקובץ צריך לרוץ מאתר (למשל GitHub Pages) ולא מתוך תצוגה מקדימה.':'המפתח נשמר, אבל לא הצלחתי להתחבר ל-TMDB כרגע. בדוק את האינטרנט.'}}});
+  $('#impfile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{importData(JSON.parse(await f.text()))}catch{toast('הקובץ לא נקרא כגיבוי תקין')}});
+}
+function exportJSON(){return JSON.stringify({app:'my-watchlist',v:2,exportedAt:new Date().toISOString(),items:Object.values(S.items).map(i=>({...i,type:i.media==='tv'?'series':'movie'})),favs:Object.values(S.favs).map(f=>({n:f.name,id:f.id})),skip:S.skip})}
+
+/* ---------- render & routing ---------- */
+function render(){
+  const all=Object.values(S.items),nW=all.filter(i=>i.status==='watched').length,nL=all.filter(i=>i.status==='want').length,nF=Object.keys(S.favs).length;
+  $('#stats').innerHTML=`<span class="pill">${nW} צפיתי</span><span class="pill">${nL} לצפייה</span>`;
+  for(const b of document.querySelectorAll('nav [data-tab]')){b.setAttribute('aria-current',b.dataset.tab===view?'page':'false');const c=b.querySelector('i');if(c)c.textContent=b.dataset.tab==='want'?(nL||''):b.dataset.tab==='actors'?(nF||''):(nW||'')}
+  if(!KEY&&view!=='settings'){view='settings'}
+  for(const s of document.querySelectorAll('main>section'))s.hidden=s.id!=='v-'+view;
+  if(view==='home')rHome();else if(view==='recs')rRecs();else if(view==='actors')rActors();else if(view==='settings'){if(!document.activeElement||!document.activeElement.closest('#settings'))rSettings();else if(IMP)rSettings()}else rList(view);
+  if(openK&&document.activeElement!==$('#note'))rSheet();
+}
+function go(v){view=VIEWS.includes(v)?v:'home';if(location.hash!=='#'+view)location.hash=view;render();window.scrollTo(0,0)}
+addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(v!=='title'&&openK)hideSheet();if(VIEWS.includes(v)&&v!==view){view=v;render()}});
+
+for(const t of document.querySelectorAll('.tools')){t.innerHTML=tools(t.dataset.list);const f=F[t.dataset.list];t.querySelector('[data-f=t]').value=f.t;t.querySelector('[data-f=s]').value=f.s;
+  t.addEventListener('input',e=>{const k=e.target.dataset.f;if(k){F[t.dataset.list][k]=e.target.value;rList(t.dataset.list)}})}
+$('#sform').addEventListener('submit',e=>{e.preventDefault();$('#q').blur();search($('#q').value)});
+$('#disc').addEventListener('toggle',()=>{if($('#disc').open){rDisc();loadProviders()}});
+document.addEventListener('keydown',e=>{if(!$('#tvm').hidden&&e.key==='Escape'){closeTrailer();return}if(!openK)return;if(e.key==='Escape')closeSheet();else if(e.target.id!=='note'&&e.key==='ArrowLeft')navTo(1);else if(e.target.id!=='note'&&e.key==='ArrowRight')navTo(-1)});
+$('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
+$('#tvm').addEventListener('click',e=>{if(e.target.id==='tvm')closeTrailer()});
+document.addEventListener('change',e=>{if(e.target.id==='note'){const it=S.items[e.target.dataset.k];if(it&&(it.note||'')!==e.target.value){S.items[it.k]={...it,note:e.target.value.slice(0,2000)};save();toast('ההערה נשמרה')}}});
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act],[data-tab]');if(!b)return;
+  if(b.dataset.tab){if(b.dataset.tab==='home'&&view==='home'){Object.assign(SR,{q:'',list:[],people:[],err:'',similar:null,src:'search',busy:false});$('#q').value=''}if(openK)hideSheet();go(b.dataset.tab);return}
+  const a=b.dataset.act,k=b.dataset.k,m=k?get(k):null;
+  if(a==='open'){const c=b.closest('.list,.strip');const ks=c?[...new Set([...c.querySelectorAll('[data-act=open]')].map(x=>x.dataset.k))]:[k];nav={keys:ks,i:Math.max(0,ks.indexOf(k))};if(openK){openK=k;loadTitle(k);rSheet();$('.panel').scrollTop=0}else openSheet(k)}
+  else if(a==='close')closeSheet();
+  else if(a==='nav')navTo(+b.dataset.d);
+  else if(a==='watched'&&m)setStatus(m,'watched');
+  else if(a==='want'&&m)setStatus(m,'want');
+  else if(a==='remove'&&m){delete S.items[k];save();render();toast('הוסר מהרשימות')}
+  else if(a==='rate'&&S.items[k]){const n=+b.dataset.n,it=S.items[k];S.items[k]={...it,rating:it.rating===n?0:n};save();render()}
+  else if(a==='trailer'){openTrailer(b.dataset.v)}
+  else if(a==='tclose')closeTrailer();
+  else if(a==='person'){if(openK)closeSheet(true);showPerson(b.dataset.id)}
+  else if(a==='fav'){const id=+b.dataset.id;if(S.favs[id]){delete S.favs[id];toast('הוסר מהשחקנים שלך')}else{const c=(DT[openK]&&DT[openK].cast||[]).find(x=>x.id===id),P=PR[id]&&PR[id].d;const p=c||(P&&{id,name:P.name,profile:P.profile_path||''});if(!p)return;S.favs[id]={id,name:p.name,profile:p.profile||''};toast('נוסף לשחקנים שלך')}save();render()}
+  else if(a==='scroll'){const s=document.getElementById(b.dataset.s);if(s)s.scrollBy({left:+b.dataset.d*s.clientWidth*.8,behavior:'smooth'})}
+  else if(a==='clear'){Object.assign(SR,{q:'',list:[],people:[],err:'',similar:null,src:'search',busy:false});$('#q').value='';render()}
+  else if(a==='stype'){SR.type=b.dataset.v;render()}
+  else if(a==='sort'){SORT[b.dataset.c]=b.dataset.v;render()}
+  else if(a==='more'){SR.src==='disc'?discover(true):search(SR.q,true)}
+  else if(a==='dmedia'){D.media=b.dataset.v;D.genres=[];D.prov=[];rDisc();loadProviders()}
+  else if(a==='dgen'){const g=+b.dataset.v;D.genres=D.genres.includes(g)?D.genres.filter(x=>x!==g):[...D.genres,g];rDisc()}
+  else if(a==='dprov'){const p=+b.dataset.v;D.prov=D.prov.includes(p)?D.prov.filter(x=>x!==p):[...D.prov,p];rDisc()}
+  else if(a==='dgo'){$('#q').value='';discover();setTimeout(()=>$('#home').scrollIntoView({behavior:'smooth'}),50)}
+  else if(a==='recs'){S.recs=null;buildRecs()}
+  else if(a==='skip'){S.skip=[...S.skip.filter(x=>x!==k),k].slice(-300);save();render()}
+  else if(a==='ptype'&&PR[actorSel]){PR[actorSel].t=b.dataset.v;render()}
+  else if(a==='pmore'&&PR[actorSel]){PR[actorSel].shown+=30;render()}
+  else if(a==='bio'){const x=$('#bio');if(x){x.classList.toggle('open');b.textContent=x.classList.contains('open')?'הצג פחות':'קרא עוד'}}
+  else if(a==='reloadhome'){H.err='';H.loaded=false;render()}
+  else if(a==='imppaste'){try{importData(JSON.parse($('#paste').value))}catch{toast('הטקסט לא נקרא כגיבוי תקין')}}
+  else if(a==='exp'){const blob=new Blob([exportJSON()],{type:'application/json'}),u=URL.createObjectURL(blob),x=document.createElement('a');x.href=u;x.download='my-watchlist-backup.json';document.body.appendChild(x);x.click();x.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
+  else if(a==='expcopy'){navigator.clipboard.writeText(exportJSON()).then(()=>toast('הגיבוי הועתק'),()=>toast('ההעתקה נכשלה'))}
+});
+view=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'home';
+if(location.hash==='#title')location.replace('#'+view);
+render();
+}
+</script>
+</body>
+</html>
