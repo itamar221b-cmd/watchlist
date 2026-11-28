@@ -2,7 +2,7 @@
   "name": "My Watchlist",
   "short_name": "Watchlist",
   "description": "מעקב אישי אחרי סרטים וסדרות",
-  "start_url": "./",
+  "start_url": "./#home",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
