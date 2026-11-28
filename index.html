@@ -217,7 +217,7 @@ textarea{width:100%;min-height:84px;border:1px solid var(--line);border-radius:1
  <section id="v-actors" hidden><div id="actors"></div></section>
  <section id="v-recs" hidden><div id="recs"></div></section>
  <section id="v-settings" hidden><div id="settings"></div></section>
- <p class="foot">נתוני הסרטים, הכרזות והתמונות מגיעים מ-TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB. נתוני הזמינות בשירותי צפייה: JustWatch. <span style="opacity:.6">גרסה 4 · שמות בעברית</span></p>
+ <p class="foot">נתוני הסרטים, הכרזות והתמונות מגיעים מ-TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB. נתוני הזמינות בשירותי צפייה: JustWatch. <span style="opacity:.6">גרסה 5 · שמות בעברית</span></p>
 </main>
 <div class="sheet" id="sheet" hidden><div class="panel" role="dialog" aria-modal="true" aria-label="פרטי הכותר"><button class="x" data-act="close" aria-label="סגור">×</button><div id="sh"></div></div></div>
 <div class="tvm" id="tvm" hidden><button class="x" data-act="tclose" aria-label="סגור טריילר">×</button><div class="tvb"><div id="tvf" style="width:100%;height:100%"></div></div></div>
@@ -261,7 +261,7 @@ const isHe=t=>/[\u0590-\u05FF]/.test(t||'');
 const HT=LS.get('mw.htitles',{});let htT=0;const saveHT=()=>{clearTimeout(htT);htT=setTimeout(()=>LS.set('mw.htitles',HT),500)};
 const tq=[],tseen=new Set();let trun=0,trt=0;
 function queueHe(m){if(!m||!m.k||isHe(m.title)||m.k in HT||tseen.has(m.k)||!KEY)return;tseen.add(m.k);tq.push(m);if(tq.length===1)setTimeout(tpump,0)}
-function tpump(){while(trun<4&&tq.length){const m=tq.shift();trun++;tm(`/${m.media}/${m.id}/alternative_titles`,{country:'IL'}).then(d=>{const L=d.titles||d.results||[];const x=L.find(t=>isHe(t.title));HT[m.k]=x?x.title:''}).catch(()=>{}).finally(()=>{trun--;saveHT();clearTimeout(trt);trt=setTimeout(()=>{if(!document.activeElement||document.activeElement.tagName!=='INPUT')render()},400);tpump()})}}
+function tpump(){while(trun<4&&tq.length){const m=tq.shift();trun++;tm(`/${m.media}/${m.id}/alternative_titles`,{country:'IL'}).then(d=>{const L=d.titles||d.results||[];const x=L.find(t=>isHe(t.title));HT[m.k]=x?x.title:'';if(x)for(const e of document.querySelectorAll('[data-tk]'))if(e.dataset.tk===m.k)e.textContent=x.title}).catch(()=>{}).finally(()=>{trun--;saveHT();tpump()})}}
 const dn=m=>{if(isHe(m.title))return m.title;if(HT[m.k])return HT[m.k];queueHe(m);return m.title||m.orig};
 const altT=m=>{const a=m.enTitle||(!isHe(m.title)?m.title:'')||m.orig;return a&&a!==dn(m)&&!isHe(a)?a:''};
 const kind=m=>m.media==='tv'?'סדרה':'סרט';
@@ -302,13 +302,13 @@ const stTxt=it=>it?(it.status==='watched'?(it.rating?'★ '+it.rating:'נצפה'
 function card(m){
   const it=S.items[m.k],k=esc(m.k),st=stTxt(it);
   return `<article class="card"><button class="poster" data-act="open" data-k="${k}" aria-label="${esc(dn(m))}">${pimg(m)}${st?`<span class="mk">${esc(st)}</span>`:''}</button>${it?'':`<button class="qadd" data-act="want" data-k="${k}" aria-label="הוסף לרשימת הצפייה">+</button>`}
-  <button class="ct" data-act="open" data-k="${k}"><bdi>${esc(dn(m))}</bdi></button><div class="cm">${[m.year||'',m.vote?`<span class="vote">★ ${m.vote}</span>`:''].filter(Boolean).join(' · ')}</div></article>`;
+  <button class="ct" data-act="open" data-k="${k}"><bdi data-tk="${k}">${esc(dn(m))}</bdi></button><div class="cm">${[m.year||'',m.vote?`<span class="vote">★ ${m.vote}</span>`:''].filter(Boolean).join(' · ')}</div></article>`;
 }
 function row(m,extra=''){
   const it=S.items[m.k],k=esc(m.k),st=stTxt(it);
   const meta=[m.year||'',kind(m),(m.genres||[]).slice(0,2).map(g=>G[g]).filter(Boolean).join(', ')].filter(Boolean).join(' · ');
   return `<article class="li" data-act="open" data-k="${k}"><div class="th">${pimg(m,'w185')}</div>
-  <div><button class="tt" data-act="open" data-k="${k}"><bdi>${esc(dn(m))}</bdi></button>${altT(m)?`<div class="al"><bdi>${esc(altT(m))}</bdi></div>`:''}
+  <div><button class="tt" data-act="open" data-k="${k}"><bdi data-tk="${k}">${esc(dn(m))}</bdi></button>${altT(m)?`<div class="al"><bdi>${esc(altT(m))}</bdi></div>`:''}
   <div class="mt">${esc(meta)}</div><div class="mt">${m.vote?`<span class="vote">★ ${m.vote}</span>`:''}${st?`<span class="sp">${esc(st)}</span>`:''}${m.prov?`<span class="prv">ב-${esc(m.prov)}</span>`:''}</div>${extra}</div>
   <div class="acts"><button class="${it&&it.status==='watched'?'on':''}" data-act="watched" data-k="${k}" aria-label="צפיתי">✓</button><button class="${it&&it.status==='want'?'on':''}" data-act="want" data-k="${k}" aria-label="לרשימת הצפייה">+</button></div></article>`;
 }
@@ -319,8 +319,8 @@ const NAMES=LS.get('mw.names',{});let nmT=0;const saveNames=()=>{clearTimeout(nm
 const pn=p=>NAMES[p.id]||p.name;
 const nq=[],nseen=new Set();let nrun=0,nrt=0;
 function heNames(ids){for(const id of ids)if(id&&!(id in NAMES)&&!nseen.has(id)){nseen.add(id);nq.push(id)}pump()}
-function pump(){while(nrun<4&&nq.length){const id=nq.shift();nrun++;tm('/person/'+id,{language:LANG}).then(d=>{NAMES[id]=(d.also_known_as||[]).find(isHe)||''}).catch(()=>{}).finally(()=>{nrun--;saveNames();clearTimeout(nrt);nrt=setTimeout(render,250);pump()})}}
-const pcard=(p,role)=>`<button class="pc" data-act="person" data-id="${esc(p.id)}"><span class="av" style="${pv(p.name)}">${p.profile?`<img src="${esc(img(p.profile,'w185'))}" alt="" loading="lazy">`:esc(ini(pn(p)))}</span><bdi>${esc(pn(p))}</bdi>${role?`<small><bdi>${esc(role)}</bdi></small>`:''}</button>`;
+function pump(){while(nrun<4&&nq.length){const id=nq.shift();nrun++;tm('/person/'+id,{language:LANG}).then(d=>{NAMES[id]=(d.also_known_as||[]).find(isHe)||'';if(NAMES[id])for(const e of document.querySelectorAll('[data-pid]'))if(e.dataset.pid===String(id))e.textContent=NAMES[id]}).catch(()=>{}).finally(()=>{nrun--;saveNames();pump()})}}
+const pcard=(p,role)=>`<button class="pc" data-act="person" data-id="${esc(p.id)}"><span class="av" style="${pv(p.name)}">${p.profile?`<img src="${esc(img(p.profile,'w185'))}" alt="" loading="lazy">`:esc(ini(pn(p)))}</span><bdi data-pid="${esc(p.id)}">${esc(pn(p))}</bdi>${role?`<small><bdi>${esc(role)}</bdi></small>`:''}</button>`;
 
 /* ---------- home & search ---------- */
 async function loadHome(){
@@ -530,7 +530,7 @@ function rSheet(){
   const nv=nav.keys.length>1?`<div class="snav"><button data-act="nav" data-d="-1" ${nav.i<=0?'disabled':''}>› הקודם</button><span>${nav.i+1} / ${nav.keys.length}</span><button data-act="nav" data-d="1" ${nav.i>=nav.keys.length-1?'disabled':''}>הבא ‹</button></div>`:'<div class="snav"></div>';
   const alt=altT(m);
   $('#sh').innerHTML=`<div class="sx" style="${D_.backdrop?`background-image:url('${esc(img(D_.backdrop,'w780'))}')`:''}">${nv}<div class="sxg"><div class="poster">${pimg(m,'w342')}</div><div>
-    <h2><bdi>${esc(name)}</bdi></h2>${alt?`<div class="orig"><bdi>${esc(alt)}</bdi></div>`:''}
+    <h2><bdi data-tk="${esc(k)}">${esc(name)}</bdi></h2>${alt?`<div class="orig"><bdi>${esc(alt)}</bdi></div>`:''}
     <div class="facts">${facts.map(f=>`<span class="pill">${esc(f)}</span>`).join('')}${(m.genres||[]).slice(0,3).map(g=>G[g]?`<span class="pill g">${esc(G[g])}</span>`:'').join('')}</div>
     ${D_.dir&&D_.dir.length?`<div class="small" style="margin-top:10px">${m.media==='tv'?'יצירה':'בימוי'}: ${D_.dir.slice(0,2).map(p=>`<button class="chip" style="min-height:32px;padding:2px 10px" data-act="person" data-id="${p.id}"><bdi>${esc(pn(p))}</bdi></button>`).join(' ')}</div>`:''}
     ${D_.trailer?`<button class="trl" data-act="trailer" data-v="${esc(D_.trailer)}"><span aria-hidden="true">▶</span> צפה בטריילר</button>`:D_.busy?'':`<a class="trl" href="https://www.youtube.com/results?search_query=${encodeURIComponent(m.title+' '+(m.year||'')+' trailer')}" target="_blank" rel="noopener"><span aria-hidden="true">▶</span> חפש טריילר</a>`}
