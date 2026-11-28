@@ -7,6 +7,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>My Watchlist</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://image.tmdb.org">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Secular+One&family=Assistant:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -33,6 +36,8 @@ img{display:block}
 .tb{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 h1{font:400 clamp(28px,5vw,38px)/1 "Secular One",sans-serif;margin:0}
 h1 b{color:var(--red);font-weight:400}
+.brand{display:flex;align-items:center;gap:10px}.brand img{width:40px;height:40px;border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+#inst[hidden]{display:none}
 .pills{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .pill{font-size:13px;font-weight:700;background:rgba(255,255,255,.08);border-radius:99px;padding:4px 10px;white-space:nowrap;border:0;color:var(--ink)}
 .pill.g{background:rgba(255,197,49,.14);color:var(--gold)}
@@ -191,7 +196,7 @@ textarea{width:100%;min-height:84px;border:1px solid var(--line);border-radius:1
 </style>
 </head>
 <body>
-<header class="top"><div class="wrap tb"><h1>My <b>Watchlist</b></h1><div class="pills"><span class="pills" id="stats"></span><button class="pill" data-tab="settings" aria-label="הגדרות">⚙ הגדרות</button></div></div></header>
+<header class="top"><div class="wrap tb"><h1 class="brand"><img src="icon-192.png" alt="" width="40" height="40">My <b>Watchlist</b></h1><div class="pills"><button class="pill g" id="inst" hidden>⬇ התקן אפליקציה</button><span class="pills" id="stats"></span><button class="pill" data-tab="settings" aria-label="הגדרות">⚙ הגדרות</button></div></div></header>
 <nav class="tabs" aria-label="תצוגות"><div class="wrap tw">
  <button data-tab="home"><svg viewBox="0 0 24 24"><path d="M3 10l9-6 9 6v10H3z"/><path d="M9 20v-6h6v6"/></svg>בית</button>
  <button data-tab="want"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg>לצפייה <i></i></button>
@@ -642,6 +647,11 @@ document.addEventListener('click',e=>{
   else if(a==='exp'){const blob=new Blob([exportJSON()],{type:'application/json'}),u=URL.createObjectURL(blob),x=document.createElement('a');x.href=u;x.download='my-watchlist-backup.json';document.body.appendChild(x);x.click();x.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
   else if(a==='expcopy'){navigator.clipboard.writeText(exportJSON()).then(()=>toast('הגיבוי הועתק'),()=>toast('ההעתקה נכשלה'))}
 });
+let instEv=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('#inst').hidden=false});
+addEventListener('appinstalled',()=>{instEv=null;$('#inst').hidden=true;toast('האפליקציה הותקנה ✓')});
+$('#inst').addEventListener('click',async()=>{if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch{}instEv=null;$('#inst').hidden=true});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 view=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'home';
 if(location.hash==='#title')location.replace('#'+view);
 render();
