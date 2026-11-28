@@ -217,7 +217,7 @@ textarea{width:100%;min-height:84px;border:1px solid var(--line);border-radius:1
  <section id="v-actors" hidden><div id="actors"></div></section>
  <section id="v-recs" hidden><div id="recs"></div></section>
  <section id="v-settings" hidden><div id="settings"></div></section>
- <p class="foot">נתוני הסרטים, הכרזות והתמונות מגיעים מ-TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB. נתוני הזמינות בשירותי צפייה: JustWatch.</p>
+ <p class="foot">נתוני הסרטים, הכרזות והתמונות מגיעים מ-TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB. נתוני הזמינות בשירותי צפייה: JustWatch. <span style="opacity:.6">גרסה 4 · שמות בעברית</span></p>
 </main>
 <div class="sheet" id="sheet" hidden><div class="panel" role="dialog" aria-modal="true" aria-label="פרטי הכותר"><button class="x" data-act="close" aria-label="סגור">×</button><div id="sh"></div></div></div>
 <div class="tvm" id="tvm" hidden><button class="x" data-act="tclose" aria-label="סגור טריילר">×</button><div class="tvb"><div id="tvf" style="width:100%;height:100%"></div></div></div>
@@ -257,9 +257,13 @@ function nm(r,media){
   const d=r.release_date||r.first_air_date||'';
   return {k:media+'_'+r.id,id:r.id,media,title:r.title||r.name||'',orig:r.original_title||r.original_name||'',ol:r.original_language||'',year:d?+d.slice(0,4):null,date:d,poster:r.poster_path||'',genres:r.genre_ids||(r.genres||[]).map(g=>g.id),vote:Math.round((r.vote_average||0)*10)/10,votes:r.vote_count||0,pop:r.popularity||0};
 }
-const dn=m=>m.title||m.orig;
 const isHe=t=>/[\u0590-\u05FF]/.test(t||'');
-const altT=m=>{const a=m.enTitle||m.orig;return a&&a!==dn(m)&&!isHe(a)?a:''};
+const HT=LS.get('mw.htitles',{});let htT=0;const saveHT=()=>{clearTimeout(htT);htT=setTimeout(()=>LS.set('mw.htitles',HT),500)};
+const tq=[],tseen=new Set();let trun=0,trt=0;
+function queueHe(m){if(!m||!m.k||isHe(m.title)||m.k in HT||tseen.has(m.k)||!KEY)return;tseen.add(m.k);tq.push(m);if(tq.length===1)setTimeout(tpump,0)}
+function tpump(){while(trun<4&&tq.length){const m=tq.shift();trun++;tm(`/${m.media}/${m.id}/alternative_titles`,{country:'IL'}).then(d=>{const L=d.titles||d.results||[];const x=L.find(t=>isHe(t.title));HT[m.k]=x?x.title:''}).catch(()=>{}).finally(()=>{trun--;saveHT();clearTimeout(trt);trt=setTimeout(()=>{if(!document.activeElement||document.activeElement.tagName!=='INPUT')render()},400);tpump()})}}
+const dn=m=>{if(isHe(m.title))return m.title;if(HT[m.k])return HT[m.k];queueHe(m);return m.title||m.orig};
+const altT=m=>{const a=m.enTitle||(!isHe(m.title)?m.title:'')||m.orig;return a&&a!==dn(m)&&!isHe(a)?a:''};
 const kind=m=>m.media==='tv'?'סדרה':'סרט';
 const pool={};const reg=m=>{if(m&&!S.items[m.k])pool[m.k]=m;return m};
 const get=k=>S.items[k]||pool[k];
@@ -498,9 +502,10 @@ function rActors(){
 const DT={};
 async function loadTitle(k){
   if(DT[k])return;const [media,id]=k.split('_');DT[k]={busy:true};
-  try{const d=await tm(`/${media}/${id}`,{language:LANG,append_to_response:'credits,videos,watch/providers,recommendations,translations,external_ids'+(media==='tv'?',aggregate_credits':'')});
+  try{const d=await tm(`/${media}/${id}`,{language:LANG,append_to_response:'credits,videos,watch/providers,recommendations,translations,external_ids,alternative_titles'+(media==='tv'?',aggregate_credits':'')});
     const trs=(d.translations||{}).translations||[],en=(trs.find(t=>t.iso_639_1==='en'&&t.iso_3166_1==='US')||trs.find(t=>t.iso_639_1==='en')||{}).data||{};
     const m=nm(d,media);
+    if(!isHe(m.title)){const at=(d.alternative_titles||{}),L=at.titles||at.results||[],x=L.find(t=>t.iso_3166_1==='IL'&&isHe(t.title))||L.find(t=>isHe(t.title));HT[m.k]=x?x.title:(HT[m.k]||'');saveHT()}
     const vids=((d.videos||{}).results||[]).filter(v=>v.site==='YouTube');
     const trailer=vids.find(v=>v.type==='Trailer'&&v.official)||vids.find(v=>v.type==='Trailer')||vids.find(v=>v.type==='Teaser');
     const cast=media==='tv'&&d.aggregate_credits?(d.aggregate_credits.cast||[]).slice(0,16).map(c=>({id:c.id,name:c.name,profile:c.profile_path||'',role:((c.roles||[])[0]||{}).character||''})):((d.credits||{}).cast||[]).slice(0,16).map(c=>({id:c.id,name:c.name,profile:c.profile_path||'',role:c.character||''}));
